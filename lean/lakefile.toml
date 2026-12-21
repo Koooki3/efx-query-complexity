@@ -1,0 +1,6 @@
+name = "EFXQuery"
+version = "0.1.0"
+defaultTargets = ["EFXQuery"]
+
+[[lean_lib]]
+name = "EFXQuery"

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "efx-query"
+version = "1.0.0"
+description = "Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations (Manuscript, Lean 4.35 Formalization, and Verification Suite)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Zihao Wang", email = "ZIHAO030@e.ntu.edu.sg" },
+]
+keywords = [
+  "fair-division",
+  "efx",
+  "ef1",
+  "query-complexity",
+  "algorithmic-game-theory",
+  "lean4",
+]
+
+[project.urls]
+Homepage = "https://github.com/Koooki3/efx-query-complexity"
+Repository = "https://github.com/Koooki3/efx-query-complexity"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

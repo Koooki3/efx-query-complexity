@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+title: "Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations"
+message: "If you use this codebase, Lean 4.35 formalization, or manuscript in your research, please cite it using the metadata below."
+type: software
+version: "1.0.0"
+authors:
+  - family-names: Wang
+    given-names: Zihao
+    email: ZIHAO030@e.ntu.edu.sg
+    affiliation: Independent Researcher
+repository-code: "https://github.com/Koooki3/efx-query-complexity"
+url: "https://github.com/Koooki3/efx-query-complexity"
+license: MIT
+keywords:
+  - fair division
+  - maximin share
+  - MMS
+  - EFX
+  - EF1
+  - witness-certified fair allocation
+  - comparison query complexity
+  - algorithmic game theory
+  - Lean 4
+preferred-citation:
+  type: unpublished
+  title: "Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations"
+  authors:
+    - family-names: Wang
+      given-names: Zihao
+      email: ZIHAO030@e.ntu.edu.sg
+      affiliation: Independent Researcher
+  year: 2026
+  url: "https://github.com/Koooki3/efx-query-complexity"
+  notes: "Preprint with an accompanying zero-dependency Lean 4.35 formalization (12 modules, 48 axiom-audited non-asymptotic declarations) and self-contained Python verification suite."

@@ -1,0 +1,17 @@
+.lake/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.olean
+*.ilean
+*.trace
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.pdf

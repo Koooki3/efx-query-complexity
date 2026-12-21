@@ -1,0 +1,86 @@
+% Standalone two-page anonymous technical summary (content draft).
+% Adapt formatting to target conference summary guidelines before formal submission.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\newcommand{\EFone}{\mathrm{EF1}}
+\newcommand{\EFX}{\mathrm{EFX}_0}
+\newcommand{\MMS}{\mathrm{MMS}}
+\newcommand{\lgp}{\operatorname{lg}_{+}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\begin{document}
+{\small Two-page technical summary \hfill 1 / 2}
+\section*{Three witnesses suffice for the MMS guarantee of EFX}
+{\large Query complexity under identical additive valuations}
+
+\paragraph{Question and main takeaway.}
+Under nonnegative additive valuations, every exact $\EFX$ allocation guarantees each agent $\frac{10}{17}\text{-}\MMS$, and this constant is tight (Qin, 2026), yet computing $\EFX$ already requires $\Omega(m)$ queries for two identical agents (Oh et al., 2021).
+Standard $\EFone$ takes $O(\log m)$ comparisons but can be fragile: with bundles $(9, 1, 1)$ and $(2)$, only removing $9$ eliminates envy.
+To interpolate between $\EFone$ and $\EFX$, Yamagata and Sumita (2026) introduced \emph{certified $k$-witness $\EFone$}: each bundle $B$ is ordered so removing any of its last $\min(k, |B|)$ goods eliminates envy toward $B$.
+They proved $\frac{4}{7}\text{-}\MMS$ for $k = 3$ (with a $\frac{10}{17}$ upper-bound family) and asked (Section~7.1) whether $o(m)$ comparisons suffice for certified $2$-witness $\EFone$ at constant $n$.
+
+We resolve both questions.
+First, under \emph{general (possibly heterogeneous)} nonnegative additive valuations, every $3$-witness $\EFone$ allocation guarantees $\frac{10}{17}\text{-}\MMS$ to every agent---matching the exact uniform $\MMS$ guarantee of $\EFX$ with only three witnesses.
+Second, under identical nonnegative additive valuations with unknown item order, certified $k$-witness $\EFone$ takes $O(k n^2 \log n\,(1 + \lgp m))$ comparisons even when ties may be resolved differently on repeated queries, while all matching lower bounds already hold under stateless standard $\le$ ties.
+For constant $n$ and identical valuations, $k = 2$ solves Yamagata and Sumita's open question in $\Theta(\log m)$ queries, and $k = 3$ simultaneously achieves certified $3$-witness $\EFone$ and $\frac{10}{17}\text{-}\MMS$ in $O(n^2 \log n\,(1 + \lgp m))$ comparisons.
+
+\paragraph{Welfare and complexity landscape.}
+Across every closed regime ($m \ge n + 1$; $m \le n$ needs $0$ queries), placing witnesses at bundle tails (\emph{certified}) and withstanding history-dependent ties both incur zero asymptotic query overhead:
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Regime ($m>n$, $t=\min(nk,m)$) & Guarantee or query bound & Key implication \\
+\midrule
+General heterogeneous additive, $k = 3$ & $\frac{10}{17}\text{-}\MMS_i$ for all $i$ (tight) & Matches exact $\EFX$/$\mathrm{PMMS}$ bound \\
+Fixed $n \ge 2$, constant $k \ge 2$ & $\Theta(\log m)$ & Yamagata--Sumita \S7.1 (identical) \\
+Fixed $n \ge 2$, $1 \le k \le m^{1-\varepsilon}$ (fixed $\varepsilon \in (0,1)$) & $\Theta_{n,\varepsilon}(k \log m)$ & Certified and existential match \\
+Sparse $m=n+r$, $1\le r<n$, $3\le k\le m$ & $\Theta(n+r\log n)$ & Linear for $r=1$, sorting for $r=\Theta(n)$ \\
+Dense $m \ge 2n$, $3 \le k \le m$ & $\ge \frac{1}{9}\,t \log_2(nm/t)$ queries & Explicit constant $1/9$ (LB only) \\
+$n = \lfloor m^\alpha \rfloor$ (fixed $\alpha \in (0,1)$), $k \ge \lceil m / n \rceil$ & $\Theta_\alpha(m \log m)$ & Matches full sorting \\
+Fixed $n \ge 2$, $k = \Theta(m)$ (incl.\ $k = m$) & $\Omega_n(m)$ to $O(m \log m)$ & Open gap (coverage barrier) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+We also pin down the exact $\EFX$ witness threshold $k_* = m - n + 1$ ($m > n$), prove that sublinear algorithms must compare large subsets ($\sum |X_\ell \triangle Y_\ell| \ge m - n$), and show that revealing strict positive rankings shrinks the minimum universal $\EFX$ menu from $S(m, n)$ to $\sum_{s=1}^n S(m - n, s)$ (uniquely canonical LPT; $\Theta((m - n)\log\min(n, m - n))$ queries for $m \ge n + 2$, exact $m - 3$ for $n = 2$).
+
+\newpage
+{\small Two-page technical summary \hfill 2 / 2}
+\section*{Core ideas, verification, and scope}
+
+\paragraph{1.\ Tight $\frac{10}{17}\text{-}\MMS$ via three-witness discounting.}
+Fix agent $i$ with valuation $v$ and $c = v(A_i)$.
+If $c = 0$, positive goods lie in at most $n - 1$ foreign singletons, so some benchmark part is zero.
+For $c > 0$, remove foreign singletons until every good satisfies $v(g) \le c$.
+Unlike $\EFX$/$\mathrm{PMMS}$ (where Qin's three-piece weight leverages $v(g) \ge d$ on each positive good), $3$-witness $\EFone$ allows tiny non-witness items and only $2d \le c$.
+We instead use the non-concave four-piece weight $W_{36}(c, x) \in \{30x, 20x + 2c, 30x - 3c, 18c\}$ (knots at $x/c \in \{1/5, 1/2, 7/10\}$).
+On any foreign bundle $B$ with $|B| \ge 3$ and $d := v(B) - c > c/5$, summing $W_{36}(c, x) + 10 d \le 30 x + 2 c$ over three witnesses gives $W_{36}(B) \le 36 c$.
+With $W_{36}(A_i) \le 30c$, total weight is strictly below $36nc$, whereas any benchmark part with $10 v(P) \ge 17c$ weighs at least $36c$, a contradiction.
+
+\paragraph{2.\ Contracting-bracket Lock-and-Evict.}
+Active bundles split into movable prefixes and locked suffixes in $[\mathrm{lo}, \mathrm{hi}]$ with every locked good worth $\ge \mathrm{hi} - \mathrm{lo}$.
+Top-down tail halving weakly raises $\mathrm{lo}$ without exceeding $\mathrm{hi}$ and certifies a maximum bundle's trailing free good for locking; maximum bundles reaching $k$ locks or zero free goods are evicted.
+Because $[\mathrm{lo}, \mathrm{hi}]$ only contracts, locked witnesses never expire.
+A sorted active list takes $O(k n^2 \log n\,(1 + \lgp m))$ queries; for $n = 2$, bracket crossing takes $(2k - 1)\lgp(m) + 4k - 3$ queries ($+1$ for heterogeneous cut-and-choose).
+
+\paragraph{3.\ Existential collapse, $1/9$ joint bound, and sparse closure.}
+All lower bounds hold under stateless $\le$ ties.
+On binary inputs with $nr - 1$ ones ($1 \le r < k, m > nr$), heavy bundles have size $r$ and contain only ones, uniquely fixing the light bundle and dropping the factor $n$ ($m^{(n-1)r} \le (nr-1)^{(n-1)r} 2^d$).
+This yields $\Omega_{n,\varepsilon}(k \log m)$ for fixed $n$, and with layered base-$3$ permutations ($(n!)^{a-1} \le 2^d$) gives $(nm)^t \le t^t \cdot 2^{9d}$ for $m \ge 2n, k \ge 3$.
+For sparse $m = n + r$ ($1 \le r < n$), an all-ones perturbation ($d \ge m - 1$, $k \ge 2$; extending Oh et al., 2021, Thm.~3.5) and sparse ternary injections ($(n)_r \le 2^d$, $k \ge 3$) match median-of-medians plus localized LPT at $\Theta(n + r \log n)$.
+
+\paragraph{Scope and verification.}
+In 12 zero-dependency modules, 48 non-asymptotic Lean~4.35 declarations (for all $n, m, k \in \mathbb{N}$) verify the $\frac{10}{17}\text{-}\MMS$ bound, $k_*$, the query-size bound, every multi-agent algorithm (including Sort+LPT, with replay determinism), and all decision-tree inequalities under standard axioms only; the general-$n$ pre-sorted upper bound, coverage barrier, and asymptotics are paper proofs.
+Limitations: multi-agent algorithms (beyond $n = 2$ cut-and-choose) assume identical additive valuations, deterministic queries, and unrestricted subset sizes (necessary for $o(m)$ queries).
+Open problems: fixed-$n$ $\EFX$, dense $nk \ll m$, sparse $k = 2$, and $o(m)$-comparison $2$- or $3$-witness $\EFone$ for $n \ge 3$ heterogeneous agents ($k = 3$ would give sublinear-query $\frac{10}{17}\text{-}\MMS$).
+
+{\small\raggedright Bu, Li, Liu, Song, and Tao, \emph{Logarithmic Comparison-Based Query Complexity for Fair Division of Indivisible Goods}, WINE 2024.\\
+Oh, Procaccia, and Suksompong, \emph{Fairly Allocating Many Goods with Few Queries}, SIAM J. Discrete Math. 35 (2021).\\
+Qin, \emph{Tight Maximin Share Guarantees of EFX and PMMS}, arXiv:2608.30267 (2026).\\
+Yamagata and Sumita, \emph{Witness-Certified Fair Division with Comparison Queries}, arXiv:2608.16109 (2026).\par}
+\end{document}

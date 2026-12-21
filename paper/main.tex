@@ -1,0 +1,1059 @@
+% Canonical standalone preprint source (arXiv-compatible single-column article).
+% Use `scripts/build_ec_submission.py` to derive an anonymized ACM conference submission wrapper.
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\EFone}{\mathrm{EF1}}
+\newcommand{\EFX}{\mathrm{EFX}_0}
+\newcommand{\MMS}{\mathrm{MMS}}
+\newcommand{\Tail}{\mathrm{Tail}}
+\newcommand{\last}{\mathrm{last}}
+\newcommand{\lgp}{\operatorname{lg}_{+}}
+\newcommand{\ceil}[1]{\lceil #1 \rceil}
+\newcommand{\floor}[1]{\lfloor #1 \rfloor}
+\newcounter{algbox}
+
+\title{Three Witnesses Suffice for the MMS Guarantee of EFX:\\
+Query Complexity under Identical Additive Valuations}
+\author{Zihao Wang\\
+\small Independent Researcher\\
+\small \texttt{ZIHAO030@e.ntu.edu.sg}}
+\date{December 2026}
+
+\setlength{\emergencystretch}{3em}
+\hypersetup{hidelinks}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Under nonnegative additive valuations, every allocation satisfying envy-freeness up to any good ($\EFX$) guarantees each agent at least $\frac{10}{17}$ of her maximin share ($\MMS$), and this uniform ratio is tight~\citep{qin2026tight}.
+Yet even for two identical agents, computing $\EFX$ requires $\Omega(m)$ queries~\citep{oh2021fairly}.
+We show that \emph{three} fairness witnesses per bundle already attain the $\frac{10}{17}\text{-}\MMS$ guarantee of $\EFX$, and we determine the deterministic comparison-query complexity of $k$-witness $\EFone$ across parameter regimes under identical additive valuations.
+
+First, for \emph{general} (possibly heterogeneous) nonnegative additive valuations, every $3$-witness $\EFone$ allocation guarantees $\frac{10}{17}\text{-}\MMS$ to every agent, sharpening the $\frac{4}{7}$ bound of~\citet{yamagata2026witness} to match their tight $\frac{10}{17}$ upper bound.
+Second, for $n \ge 2$ agents sharing an unknown nonnegative additive valuation accessed through binary subset comparisons, both certified and existential $k$-witness $\EFone$ have query complexity $\Theta_{n,\varepsilon}(k \log m)$ for fixed $n$ and fixed $0 < \varepsilon < 1$ across all $1 \le k \le m^{1-\varepsilon}$.
+All our upper bounds withstand arbitrary history-dependent (non-consistent) tie-breaking, whereas all matching lower bounds already hold under stateless standard $\le$ ties, showing that adversarial ties incur zero asymptotic query overhead.
+At $k = 2$, this resolves the open question of~\citet[Section~7.1]{yamagata2026witness} for identical additive valuations in $O(\log m)$ comparisons; at $k = 3$, it delivers certified $3$-witness $\EFone$ and the $\EFX$-optimal $\frac{10}{17}\text{-}\MMS$ guarantee simultaneously in $O(n^2 \log n\,(1 + \lgp m))$ comparisons.
+For varying parameters with $3 \le k \le m$, we establish a tight $\Theta(n + (m - n)\log n)$ bound in the sparse regime $n < m < 2n$, a unified lower bound of $\frac{1}{9}\,t \log_2(nm/t)$ comparisons ($t = \min(nk, m)$) for $m \ge 2n$ matching sorting at $\Theta_\alpha(m \log m)$ when $n = \floor{m^\alpha}$ ($0 < \alpha < 1$) and $k \ge \ceil{m/n}$, and exact unsorted and pre-sorted universal $\EFX$ menu sizes.
+Forty-eight non-asymptotic theorems and executable algorithms (universally quantified over all $n, m, k \in \N$, covering every multi-agent algorithm and decision-tree inequality) are formalized in Lean~4.35 with zero external dependencies, while the general-$n$ pre-sorted upper bound and asymptotic corollaries are proved on paper.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Fair division of indivisible goods~\citep{budish2011combinatorial,amanatidis2023fair} often operates without cardinal utility reports: rather than eliciting numerical valuations, a mechanism asks binary subset comparisons of the form ``is $v(X) \le v(Y)$?''~\citep{bu2024logarithmic,yamagata2026witness,lin2026chores,lin2026ef1}.
+Unlike value-query models~\citep{oh2021fairly,filos2026approximate,dupre2026computing} or general communication protocols~\citep{plaut2019communication,feige2025low}, a comparison oracle reveals no magnitudes and may break ties \emph{adversarially and statefully}: whenever $v(X) = v(Y)$, the answer may depend on the entire prior query history---modeling ordinal comparison APIs, distributed preference comparators, or heuristic subroutines lacking a canonical global tie-breaking rule (and inconsistent indifference on smaller bundles)---while strict inequalities $v(X) < v(Y)$ remain consistent with a fixed valuation $v$.
+
+Envy-freeness up to one good ($\EFone$)~\citep{lipton2004approximately,budish2011combinatorial} is fast to compute under comparisons, but a single witness per bundle can be fragile: if one agent receives goods of values $(9, 1, 1)$ while another receives $(2)$, removing $9$ removes envy, whereas every other removal leaves $10 \gg 2$.
+To interpolate between $\EFone$ and envy-freeness up to any good ($\EFX$)~\citep{caragiannis2019unreasonable}, \citet{yamagata2026witness} introduced \emph{certified $k$-witness $\EFone$}: every bundle $A_j$ is returned as an ordered list whose last $\min(k, |A_j|)$ goods each individually eliminate envy toward $A_j$.
+For general additive valuations, they proved that $2$-witness $\EFone$ implies $\frac{n}{2n-1}$ of each agent's \emph{truncated proportional share} ($\mathrm{TPS}$)~\citep{babaioff2022bobw} (hence at least $\frac{1}{2}$ of her maximin share, $\MMS$~\citep{budish2011combinatorial,kurokawa2018fair}) and $3$-witness $\EFone$ implies $\frac{4}{7}\text{-}\MMS$ (matching the classic $\EFX \implies \frac{4}{7}\text{-}\MMS$ benchmark of~\citet{amanatidis2018comparing}), while constructing a $3$-witness family approaching $\frac{10}{17}\text{-}\MMS$ from above.
+Subsequently, \citet{qin2026tight} proved that $\frac{10}{17}$ is the \emph{exact} uniform $\MMS$ guarantee of both $\EFX$ and pairwise maximin share ($\mathrm{PMMS}$)~\citep{caragiannis2019unreasonable}, leaving open whether three witnesses already achieve $\frac{10}{17}\text{-}\MMS$.
+
+On the query-complexity axis, \citet{bu2024logarithmic} established $\Theta(\log m)$ comparisons for identical additive $\EFone$ ($k = 1$) at constant $n$, and \citet{yamagata2026witness} achieved $O(n \log n \log(2 + m/n))$ comparisons for certified $1$-witness $\EFone$.
+In contrast, \citet{oh2021fairly} showed that two-agent $\EFX$ requires $\Omega(m)$ queries even under value queries (offline $\EFX$ existence is known for identical valuations via leximin~\citep{plaut2020almost}, for three heterogeneous additive agents~\citep{chaudhury2024efx}, and for four heterogeneous additive agents with few goods~\citep{alkassar2026complete}).
+Within the identical additive valuation setting, this gap between $O(m \log m)$ sorting and $O(\log m)$ $1$-witness $\EFone$ led \citet[Section~7.1, p.~30]{yamagata2026witness} to ask:
+\begin{quote}
+\emph{For constant $n$, can a certified $2$-witness $\EFone$ allocation be computed using $o(m)$ comparison queries?}
+\end{quote}
+
+\subsection{Main Results}
+\label{sec:main-results}
+
+We resolve both the welfare threshold for $3$-witness $\EFone$ and the comparison-query complexity of $k$-witness $\EFone$ across fixed-$n$, sparse, and dense varying-parameter regimes under identical nonnegative additive valuations (Table~\ref{tab:landscape}).
+
+\paragraph{1. Exact $\MMS$ welfare from three witnesses (Section~\ref{sec:welfare}).}
+Under \emph{general (possibly heterogeneous)} nonnegative additive valuations, every $3$-witness $\EFone$ allocation guarantees each agent $i$ at least $\frac{10}{17}\MMS_i$ (Theorem~\ref{thm:mms-10-17}).
+Combined with Example~7.2 of~\citet{yamagata2026witness} (ratio $\frac{30h+7}{51h+7} \to \frac{10}{17}$ for $k = 3$) and \citet{qin2026tight} (for all $k \ge 3$ including $\EFX$), this pins down the uniform $\MMS$ guarantee of $k$-witness $\EFone$ at exactly $\frac{10}{17}$ for every $k \ge 3$.
+We adapt the piecewise weight framework of \citet[Section~3]{qin2026tight} to three witnesses using a non-concave four-piece homogeneous weight function $W_{36}$ that overcomes both arbitrary zero-discount non-witness goods and the weaker excess bound $2d \le c$.
+
+\paragraph{2. Lock-and-Evict upper bounds and simultaneous $3$-witness $\EFone$ + $\frac{10}{17}\text{-}\MMS$ (Section~\ref{sec:upper}).}
+For identical nonnegative additive valuations with stateful adversarial ties, we introduce a modular \emph{Lock-and-Evict} outer loop (Theorem~\ref{thm:meta-e0}) driven by top-down tail-halving balancers.
+Active bundle values remain inside a contracting bracket $[\mathrm{lo}, \mathrm{hi}]$; each round locks one trailing item on a maximum active bundle (or evicts a maximum bundle that holds $k$ locks or has no movable items), so earlier witnesses never expire.
+Maintaining active bundles in sorted order yields $O(k n^2 \log n\,(1 + \lgp m))$ comparisons (Theorem~\ref{thm:e}), answering~\citet[Section~7.1]{yamagata2026witness} for identical valuations in $O(\log m)$ comparisons at constant $n, k$.
+For $n = 2$, direct bracket crossing uses at most $(2k - 1)\lgp(m) + 4k - 3$ comparisons, plus $1$ comparison for heterogeneous cut-and-choose (Theorem~\ref{thm:d}).
+Instantiating Theorem~\ref{thm:e} at $k = 3$ together with Theorem~\ref{thm:mms-10-17} computes an allocation achieving certified $3$-witness $\EFone$ and the $\EFX$-optimal $\frac{10}{17}\text{-}\MMS$ guarantee simultaneously (and hence a certified $3$-witness-balanced $\frac{10}{17}\text{-}\MMS$ partition of any single additive agent) in $O(n^2 \log n\,(1 + \lgp m))$ comparisons (Corollary~\ref{cor:mms-algo}).
+
+\paragraph{3. Matching certified and existential lower bounds under stateless ties (Sections~\ref{sec:lower}--\ref{sec:menu-and-barrier}).}
+Across every regime we close, two strong equivalences emerge: explicitly placing witnesses at bundle tails (\emph{certified}) incurs no asymptotic query penalty over guaranteeing their existence (\emph{existential}), and stateful adversarial tie-breaking incurs no asymptotic penalty over the clean stateless tie rule $\le$ (which suffices for every lower bound).
+For dense varying $(n, m, k)$ with $m \ge 2n$ and $3 \le k \le m$, pairing layered base-$3$ unique permutation forcing (Theorem~\ref{thm:f5}) with an all-heavy-bundles binary capacity bound whose existential leaf uniquely identifies its light bundle when $m > n r$ (Theorem~\ref{thm:f6}) yields $(nm)^t \le t^t \cdot 2^{9d}$, i.e., $d \ge \frac{1}{9}\,t \log_2(nm/t)$ comparisons for $t := \min(nk, m)$ (Theorem~\ref{thm:joint}).
+This simultaneously closes fixed-$n$ sublinear $k$ ($1 \le k \le m^{1-\varepsilon}$) at $\Theta_{n,\varepsilon}(k \log m)$ and polynomial $n = \floor{m^\alpha}$ ($0 < \alpha < 1$, $k \ge \ceil{m/n}$) at $\Theta_\alpha(m \log m)$ (Corollary~\ref{cor:unified}).
+For the sparse regime $n < m < 2n$ ($3 \le k \le m$), an all-ones perturbation bound (Theorem~\ref{thm:f7a}) and sparse ternary injection forcing (Theorem~\ref{thm:f7b}) match an adversarial-tie-safe selection and localized-LPT algorithm (Theorem~\ref{thm:f7-ub}) at $\Theta(n + (m - n)\log n)$ (Corollary~\ref{cor:sparse-tight}).
+We also determine the exact $\EFX$ witness threshold $k_* = m - n + 1$ for $m > n$ (Proposition~\ref{prop:efx0-threshold}), prove a query symmetric-difference lower bound showing that sublinear algorithms must compare large subsets (Proposition~\ref{prop:query-size}), and characterize unsorted ($S(m, n)$) and pre-sorted ($\sum_{s=1}^n S(m-n, s)$) universal $\EFX$ menus alongside a single-output coverage barrier (Section~\ref{sec:menu-and-barrier}).
+
+\paragraph{4. Mechanized verification (Section~\ref{sec:lean}).}
+Forty-eight non-asymptotic declarations across 12 zero-dependency Lean~4.35 modules (universally quantified over all $n, m, k \in \N$) formalize Theorem~\ref{thm:mms-10-17}, Propositions~\ref{prop:efx0-threshold} and~\ref{prop:query-size}, every multi-agent algorithm in this paper (Lock-and-Evict linear/sorted, two-agent bracket-crossing/cut-and-choose, general Sort+LPT, and sparse selection--LPT, all with answer-history replay determinism), the pre-sorted menu bijection, and every non-asymptotic decision-tree inequality, using standard axioms only; only the general-$n$ pre-sorted upper bound, the coverage barrier, and asymptotic corollaries are proved on paper.
+
+\begin{table}[t]
+\centering
+\caption{Main welfare and comparison-query results ($m \ge n + 1$, $t := \min(nk, m)$; for $m \le n$, $0$ queries achieve $\EFX$). Query rows assume identical nonnegative additive valuations and unknown item order: all upper bounds withstand stateful adversarial ties, while all matching lower bounds already hold under stateless standard $\le$ ties and for both certified and existential models.}
+\label{tab:landscape}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Setting / parameter regime & Guarantee or query bound & Reference \\
+\midrule
+Heterogeneous additive, $k = 3$ & $\frac{10}{17}\text{-}\MMS_i$ for every agent $i$ (tight) & Thm.~\ref{thm:mms-10-17} \\
+Identical, $3$-witness $\EFone$ and $\frac{10}{17}\text{-}\MMS$ & $O\bigl(n^2 \log n\,(1 + \lgp m)\bigr)$ & Cor.~\ref{cor:mms-algo} \\
+\midrule
+Fixed $n \ge 2$, $k = 1$ & $\Theta(\log m)$ & Thm.~\ref{thm:f1}, \citet{bu2024logarithmic} \\
+Fixed $n \ge 2$, constant $k \ge 2$ & $\Theta(\log m)$ & Thms.~\ref{thm:e}, \ref{thm:f1} \\
+Fixed $n \ge 2$, $1 \le k \le m^{1-\varepsilon}$ (fixed $\varepsilon \in (0,1)$) & $\Theta_{n,\varepsilon}(k \log m)$ & Thms.~\ref{thm:e}, \ref{thm:f1}, \ref{thm:f6}; Cor.~\ref{cor:unified} \\
+Sparse $n < m < 2n$, $3 \le k \le m$ & $\Theta\bigl(n + (m - n)\log n\bigr)$ & Thms.~\ref{thm:f7a}, \ref{thm:f7b}, \ref{thm:f7-ub}; Cor.~\ref{cor:sparse-tight} \\
+Dense $n \ge 2, m \ge 2n, 3 \le k \le m$ & $\ge \frac{1}{9}\,t \log_2(nm/t)$ comparisons & Thm.~\ref{thm:joint} \\
+$n = \floor{m^\alpha}$ (fixed $\alpha \in (0,1)$), $k \ge \ceil{m/n}$ & $\Theta_\alpha(m \log m)$ & Thm.~\ref{thm:joint}, Prop.~\ref{prop:sort-lpt}; Cor.~\ref{cor:unified} \\
+Fixed $n \ge 2$, $k = \Theta(m)$ (incl.\ $k = m$) & $\Omega_n(m)$ to $O(m \log m)$ & Thm.~\ref{thm:f2}, Prop.~\ref{prop:sort-lpt}, Prop.~\ref{prop:counting-barrier} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Related Work and Modeling Scope}
+\label{sec:related-limitations}
+
+\paragraph{Related work.}
+Fair allocation of indivisible goods has developed rich hierarchies connecting envy relaxations ($\EFone$~\citep{lipton2004approximately,budish2011combinatorial}, $\EFX$~\citep{caragiannis2019unreasonable,plaut2020almost}) and share guarantees ($\MMS$~\citep{budish2011combinatorial,kurokawa2018fair,ghodsi2018fair,akrami2024breaking}, $\mathrm{PMMS}$~\citep{caragiannis2019unreasonable}, and $\mathrm{TPS}$~\citep{babaioff2022bobw}; see~\citet{amanatidis2023fair}).
+\citet{amanatidis2018comparing} established $\EFX \implies \frac{4}{7}\text{-}\MMS$, and \citet{qin2026tight} recently pinned down the exact uniform $\MMS$ guarantee of $\EFX$ and $\mathrm{PMMS}$ at $\frac{10}{17}$.
+On the query axis, \citet{yamagata2026witness} defined certified $k$-witness $\EFone$, proved $\frac{n}{2n-1}\text{-}\mathrm{TPS}$ for $k = 2$ and $\frac{4}{7}\text{-}\MMS$ for $k = 3$ with a $\frac{10}{17}$ upper-bound construction (Example~7.2), solved certified $1$-witness $\EFone$ in $O(n \log n \log(2 + m/n))$ comparisons, and posed the constant-$n$ $2$-witness question (Section~7.1).
+Their routine \texttt{ProtectedScalingSendMaxToMin} (Section~5) protects a fixed subset $W_0 \subseteq M$ (possibly multiple items per bundle) and transfers $T \subseteq X \setminus W_0$ to a minimum bundle $Y$ only when $v(X \setminus T) \ge v(Y)$; under additive valuations this already keeps the maximum bundle value non-increasing, but a single pass certifies only one witness per nonempty bundle.
+Our Lock-and-Evict loop iterates protected tail-halving with dynamic locking, maximum-bundle eviction, and bracket contraction to certify arbitrary $k$, while Theorem~\ref{thm:mms-10-17} matches~\citet{qin2026tight}'s $\frac{10}{17}$ constant with only three witnesses.
+For Sort+LPT under identical additive valuations, offline $\EFX$ correctness dates to \citet{plaut2020almost} and \citet{aziz2020almost} (with comparison-query accounting in~\citet{yamagata2026witness}); Proposition~\ref{prop:sort-lpt} verifies and mechanizes its soundness under stateful ties.
+Further related work studies $k = 1$ comparison queries for identical goods~\citep{bu2024logarithmic}, chores~\citep{lin2026chores}, and heterogeneous goods~\citep{lin2026ef1}; value-query $\EFone$/$\EFX$ bounds~\citep{oh2021fairly,dupre2026computing}; rankings plus limited value queries for approximate $\EFX$~\citep{filos2026approximate}; and low-communication protocols~\citep{plaut2019communication,feige2025low} (see Appendix~\ref{app:literature}).
+
+\paragraph{Scope and limitations.}
+Three boundaries frame our contribution.
+First, Theorem~\ref{thm:mms-10-17} is a pointwise implication for any focal agent $i$ under arbitrary \emph{heterogeneous} additive valuations (requiring only an existential $3$-witness set $W_{i,j}$ per foreign bundle, and thus unconditionally realized under identical valuations for any $n$, under heterogeneous valuations for $n \le 3$ via~\citet{chaudhury2024efx}, and for $n = 2$ cut-and-choose; offline existence of $k$-witness $\EFone$ for $k \ge 2$ and $n \ge 4$ heterogeneous agents remains open alongside $\EFX$), and all lower bounds transfer directly to heterogeneous agents.
+In contrast, our multi-agent comparison algorithms (outside two-agent cut-and-choose in Theorem~\ref{thm:d}) assume \emph{identical} valuations: with $n \ge 3$ heterogeneous agents, disagreement on extremal bundles and witness survival prevents a single shared value bracket $[\mathrm{lo}, \mathrm{hi}]$.
+Second, subset comparisons may involve $\Theta(m)$-sized bundles; Proposition~\ref{prop:query-size} proves that bounding query sizes by $b$ forces at least $(m - n)/(2b)$ queries even for uncertified $\EFone$.
+Third, we analyze deterministic worst-case query complexity; randomized complexity remains open.
+
+\section{Model and Preliminaries}
+\label{sec:model}
+
+Let $M = \{0, 1, \dots, m - 1\}$ ($m \ge 0$) be a set of indivisible goods and $N = \{0, 1, \dots, n - 1\}$ be $n \ge 2$ agents ($n \ge 1$ in Theorem~\ref{thm:mms-10-17}).
+An additive valuation $v : M \to \R_{\ge 0}$ (or into the nonnegative cone $G_{\ge 0} := \{x \in G : 0 \le x\}$ of any totally ordered abelian group $(G, +, 0, \le)$) evaluates any duplicate-free list or subset $B \subseteq M$ by $v(B) = \sum_{g \in B} v(g)$.
+Agent $i$'s \emph{maximin share} is
+\[
+  \MMS_i(v_i, n, M) := \max_{\mathcal{P} = (P_0, \dots, P_{n-1})} \min_{r \in N} v_i(P_r),
+\]
+over all complete $n$-partitions $\mathcal{P}$ of $M$.
+Throughout, $\log$ denotes $\log_2$, $S(s, n)$ denotes the Stirling number of the second kind, and for $x \in \R$ we set
+\begin{equation}
+\label{eq:lgp}
+  \lgp(x) := \min\{d \in \N : \max(1, x) \le 2^d\} = \begin{cases} 0 & \text{if } x \le 1, \\ \ceil{\log_2 x} & \text{if } x > 1, \end{cases}
+\end{equation}
+so every finite query bound remains well-defined at $m = 0$.
+
+\begin{definition}[Comparison Oracle with Stateful Adversarial Ties]
+\label{def:oracle}
+A \emph{valid bundle} is a duplicate-free list $X$ of elements of $M$.
+A \emph{stateful comparison oracle} $\mathcal{O}$ consistent with $v$ answers each valid pair $(X, Y)$ with a bit $b \in \{\mathrm{true}, \mathrm{false}\}$ such that $b = \mathrm{true} \implies v(X) \le v(Y)$ and $b = \mathrm{false} \implies v(Y) \le v(X)$.
+Whenever $v(X) = v(Y)$, $\mathcal{O}$ may return either bit arbitrarily based on the full query history.
+A deterministic comparison algorithm interacts with $v$ solely through $\mathcal{O}$, corresponding to a finite-depth binary decision tree whose internal nodes query valid pairs $(X, Y)$ and whose leaves output an ordered allocation.
+Fixing ties to $\le$ suffices for lower bounds.
+\end{definition}
+
+\begin{definition}[Certified vs.\ Existential $k$-Witness $\EFone$ and $\EFX$]
+\label{def:kwitness}
+An \emph{ordered allocation} $\mathcal{A} = (A_0, \dots, A_{n-1})$ partitions $M$ into $n$ duplicate-free lists.
+Following~\citet[Section~7.1]{yamagata2026witness}, let $\Tail_k(A)$ denote the set of the last $\min(k, |A|)$ goods of $A$.
+Under valuations $(v_i)_{i \in N}$ ($v_i \equiv v$ in the identical case):
+\begin{itemize}
+  \item $\mathcal{A}$ is \emph{certified (positional) $k$-witness $\EFone$} if $v_i(A_j) - v_i(g) \le v_i(A_i)$ for all $i, j \in N$ and $g \in \Tail_k(A_j)$.
+  \item $\mathcal{A}$ is \emph{existential (uncertified) $k$-witness $\EFone$} if for all $i, j \in N$ there exists $W_{i,j} \subseteq A_j$ of size $\min(k, |A_j|)$ with $v_i(A_j) - v_i(g) \le v_i(A_i)$ for every $g \in W_{i,j}$.
+  \item $\mathcal{A}$ is $\EFX$ if $v_i(A_j) - v_i(g) \le v_i(A_i)$ for all $i, j \in N$ and every $g \in A_j$ (the subscript $0$ indicates that envy must vanish upon removing any good, including zero-value goods~\citep{plaut2020almost}).
+\end{itemize}
+Let $Q_k^{\mathrm{cert}}(n, m)$ and $Q_k^{\mathrm{exist}}(n, m)$ denote the worst-case deterministic comparison-query complexities for identical nonnegative additive valuations; trivially $Q_k^{\mathrm{exist}}(n, m) \le Q_k^{\mathrm{cert}}(n, m)$.
+\end{definition}
+
+\begin{proposition}[Exact $\EFX$ Witness Threshold]
+\label{prop:efx0-threshold}
+For $n \ge 2$ and $m > n$ under identical nonnegative additive valuations, the exact threshold at which existential (or certified) $k$-witness $\EFone$ coincides with $\EFX$ is $k_* := m - n + 1$:
+\begin{enumerate}
+  \item \textbf{(Sufficiency)} For every $k \ge m - n + 1$, existential $k$-witness $\EFone$ is equivalent to $\EFX$ (even allowing empty bundles and zero-value goods).
+  \item \textbf{(Necessity)} For every $1 \le k \le m - n$, some nonnegative integer valuation and ordered allocation satisfy certified $k$-witness $\EFone$ while strictly violating $\EFX$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), $\EFX$ trivially implies existential $k$-witness $\EFone$.
+Conversely, let $\mathcal{A}$ be existential $k$-witness $\EFone$ ($k \ge m - n + 1$) and fix $A_j$ with witness set $W_j \subseteq A_j$, $|W_j| = \min(k, |A_j|)$.
+If $|A_j| \le k$, then $W_j = A_j$.
+If $|A_j| > k \ge m - n + 1$, the remaining $n - 1$ bundles hold at most $n - 2$ goods combined, so some bundle $A_e$ is empty ($v(A_e) = 0$).
+Since $m > n$, $|W_j| \ge k \ge 2$; pick distinct $w_1, w_2 \in W_j$.
+Every $x \in A_j$ admits $w \in \{w_1, w_2\} \setminus \{x\}$, giving $0 \le v(x) \le v(A_j) - v(w) \le v(A_e) = 0$, so $v(A_j) = 0$ and $\EFX$ holds for $A_j$.
+
+For~(2), given $1 \le k \le m - n$, set $v(0) = 1$, $v(g) = 0$ for $1 \le g \le m - n - k$, $v(g) = 3$ for $m - n - k + 1 \le g \le m - n$, and $v(g) = 3k - 2$ for $m - n + 1 \le g \le m - 1$.
+Take $A_0 = [0, 1, \dots, m - n]$ (value $3k + 1$, trailing $k$ goods all worth $3$) and $A_j = [m - n + j]$ (value $3k - 2$) for $1 \le j < n$.
+Removing any good in $\Tail_k(A_0)$ leaves $3k - 2 \le v(A_i)$, so certified $k$-witness $\EFone$ holds, whereas removing good $0$ leaves $3k > 3k - 2 = v(A_1)$.
+\end{proof}
+
+\section{\texorpdfstring{Three Witnesses Achieve the Exact $\frac{10}{17}$-MMS Guarantee of $\EFX$}{Three Witnesses Achieve the Exact 10/17-MMS Guarantee of EFX}}
+\label{sec:welfare}
+
+We first resolve the worst-case $\MMS$ welfare guarantee of $3$-witness $\EFone$ under \emph{general heterogeneous} nonnegative additive valuations.
+\citet[Section~3]{qin2026tight} proved $\frac{10}{17}\text{-}\MMS$ for $\EFX$ and $\mathrm{PMMS}$ using a continuous three-piece weight function, concave on $[0,1/2]$ and convex on $[1/2,2/3]$.
+The local argument uses $v(g)\ge d:=v(B)-c$ for each positive good in an envied bundle $B$, where $c=v_i(A_i)$. With at least four positive goods this implies $3d\le c$.
+Three witnesses yield only $2d\le c$, and non-witness goods may be arbitrarily small.
+For example, take $c=1$ and let $B$ contain three goods worth $1/3$ each and four worth $1/12$ each. Removing any one of the three larger goods leaves value $1$, yet Qin's weight $w(x)=x/(1+x)$ on $[0,1/2]$ gives total weight $3/4+4/13=55/52>1$, exceeding the unit budget.
+After removing foreign singletons so every surviving good satisfies $v(g) \le c := v_i(A_i)$, we resolve both obstacles via a four-piece homogeneous weight $W_{36}(c, x)$ (non-concave at the knot $x = c/2$, Figure~\ref{fig:w36}): bundles of size at most $2$ weigh at most $36c$, while on any larger foreign bundle with excess $d > c/5$, a single discount inequality $W_{36}(c, x) + 10d \le 30x + 2c$ (valid across all $2d \le c$ and $x \ge d$) lets just three witnesses supply total discount $\ge 30d - 6c$, capping $W_{36}(B)$ at $36c$ regardless of non-witness goods.
+Meanwhile, every benchmark bundle worth at least $\frac{17}{10} c$ weighs at least $36c$, contradicting $W_{36}(A_i) \le 30c < 36c$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.92, every node/.style={font=\scriptsize}]
+  % Shaded discount region between W_36(c,x) and 30x for x in [0.2c, c]
+  \fill[blue!10] (1.2, 0.72) -- (3.0, 1.44) -- (4.2, 2.16) -- (6.0, 2.16) -- (6.0, 3.60) -- cycle;
+  % Axes
+  \draw[->, thick] (0, 0) -- (6.5, 0) node[right] {$x$};
+  \draw[->, thick] (0, 0) -- (0, 3.95) node[above] {weight};
+  % Guide lines
+  \draw[dashed, gray!70] (0, 2.16) -- (6.0, 2.16);
+  \draw[dashed, gray!70] (0, 0) -- (6.0, 3.60);
+  \draw[dotted, green!55!black, thick] (0, 0) -- (4.2, 2.016);
+  % Vertical knot guides
+  \foreach \u/\lab in {1.2/{$\frac{1}{5}c$}, 3.0/{$\frac{1}{2}c$}, 4.2/{$\frac{7}{10}c$}, 6.0/{$c$}} {
+    \draw[gray!45, densely dotted] (\u, 0) -- (\u, 2.16);
+    \draw (\u, -0.08) -- (\u, 0.08);
+    \node[below] at (\u, -0.10) {\lab};
+  }
+  \node[below left] at (0, -0.04) {$0$};
+  % Horizontal ticks
+  \foreach \y/\lab in {0.72/{$6c$}, 1.44/{$12c$}, 2.16/{$18c$}, 3.60/{$30c$}} {
+    \draw (-0.08, \y) -- (0.08, \y);
+    \node[left] at (-0.10, \y) {\lab};
+  }
+  % W_36 curve
+  \draw[blue!75!black, very thick] (0, 0) -- (1.2, 0.72) -- (3.0, 1.44) -- (4.2, 2.16) -- (6.0, 2.16);
+  \foreach \u/\y in {1.2/0.72, 3.0/1.44, 4.2/2.16} {
+    \fill[blue!75!black] (\u, \y) circle (1.6pt);
+  }
+  % Labels
+  \node[gray!60!black, above left] at (5.55, 3.38) {$30x$};
+  \node[blue!75!black, below] at (5.15, 2.10) {$W_{36}(c, x)$};
+  \draw[green!45!black, ->, thin] (3.76, 1.13) -- (3.44, 1.64);
+  \node[green!45!black, below] at (3.76, 1.15) {$24x$};
+  % Discount vertical callout at x = 0.9c (u = 5.4, 30x = 27c -> y = 3.24)
+  \draw[<->, blue!70!black, thick] (5.4, 2.18) -- (5.4, 3.22);
+  \node[blue!70!black, right, align=left] at (6.15, 2.78) {witness discount:\\$30x - W_{36}(c, x) \ge 10d - 2c$\\for $x\ge d$ and $2d\le c$};
+\end{tikzpicture}
+\caption{Four-piece continuous homogeneous weight $W_{36}(c, x)$ on $[0, c]$ versus upper envelope $\min(30x, 18c)$ and lower bound $24x$ ($x \le \frac{7}{10}c$); for three witnesses with $v(g_t) \ge d$ and $2d \le c$, the discounts sum to at least $30d-6c$, leaving bundle weight at most $30(c+d)-(30d-6c)=36c$.}
+\label{fig:w36}
+\end{figure}
+
+\begin{theorem}[Tight $\frac{10}{17}\text{-}\MMS$ Guarantee for $3$-Witness $\EFone$]
+\label{thm:mms-10-17}
+Let $n \ge 1$, let $v_i : M \to \R_{\ge 0}$ be any nonnegative additive valuation of a focal agent $i \in N$, and let $\mathcal{A} = (A_0, \dots, A_{n-1})$ be a complete $n$-bundle allocation in which every foreign bundle $A_j$ ($j \ne i$) contains a subset $W_{i,j} \subseteq A_j$ of size $\min(3, |A_j|)$ with $v_i(A_j) - v_i(g) \le v_i(A_i)$ for all $g \in W_{i,j}$.
+Then every complete $n$-partition $\mathcal{P} = (P_0, \dots, P_{n-1})$ of $M$ satisfies
+\[
+  \exists\, r \in N \quad\text{such that}\quad 10\,v_i(P_r) \le 17\,v_i(A_i),
+\]
+and hence $v_i(A_i) \ge \frac{10}{17}\,\MMS_i(v_i, n, M)$ (with strict inequality whenever $v_i(A_i) > 0$).
+For each $k\ge 3$ and for $\EFX$, $\frac{10}{17}$ is the largest guarantee independent of $n$. Ratios approach this bound as $n\to\infty$.
+\end{theorem}
+
+\begin{proof}
+Write $v := v_i$ and $c := v(A_i) \ge 0$, and fix any complete $n$-partition $\mathcal{P} = (P_0, \dots, P_{n-1})$ of $M$.
+We prove by induction on the number $n - 1$ of foreign bundles over an active ground set $U \subseteq M$ partitioned by both $(A_i, \{A_j\}_{j \ne i})$ and $\mathcal{P}$ that some $r \in N$ satisfies $10\,v(P_r) \le 17c$, with strict inequality $10\,v(P_r) < 17c$ whenever $c > 0$.
+For $n = 1$, $P_0 = A_i$ gives $10\,v(P_0) = 10c \le 17c$ (and $10c < 17c$ whenever $c > 0$).
+
+\emph{Step~1 (Zero focal value $c = 0$).}
+If $c = 0$, every foreign bundle $A_j$ of size $\ge 2$ has two distinct witnesses $w_1, w_2 \in W_{i,j}$; for every $g \in A_j$, choosing $w \in \{w_1, w_2\} \setminus \{g\}$ yields $0 \le v(g) \le v(A_j) - v(w) \le 0$.
+Thus positive goods appear only in foreign singleton bundles (at most $n - 1$ of them), so by the pigeonhole principle some $P_r \in \mathcal{P}$ contains only zero goods, giving $10\,v(P_r) = 0 \le 17c$.
+
+\emph{Step~2 (Singleton reduction for $c > 0$).}
+Assume $c > 0$.
+If some foreign bundle is a singleton $A_s = \{g^{*}\}$, delete $A_s$ from $\mathcal{A}$ and $g^{*}$ from $U$.
+In $\mathcal{P}$, locate the unique part $P_p \ni g^{*}$, remove $P_p$, and merge $P_p \setminus \{g^{*}\}$ into any surviving part $P_q$ ($q \ne p$, since $n \ge 2$).
+Every surviving part $P'_r$ ($r \in N \setminus \{p\}$) of the resulting $(n - 1)$-partition $\mathcal{P}'$ of $U \setminus \{g^{*}\}$ satisfies $v(P_r) \le v(P'_r)$, and all remaining foreign bundles retain their witnesses for $A_i$; the induction hypothesis (with $c > 0$ unchanged) therefore yields some $r \in N \setminus \{p\}$ with $10\,v(P_r) \le 10\,v(P'_r) < 17c$.
+
+\emph{Step~3 (Homogeneous weight function without foreign singletons).}
+Now assume $c > 0$ and $|A_j| \ne 1$ for all $j \ne i$.
+Every good $g \in U$ satisfies $0 \le v(g) \le c$: if $g \in A_i$ this is immediate; if $g \in A_j$ ($j \ne i$), then $|A_j| \ge 2$ yields a witness $h \in W_{i,j} \setminus \{g\}$, so $v(g) \le v(A_j) - v(h) \le c$.
+For $0 \le x \le c$, define
+\[
+  W_{36}(c, x) :=
+  \begin{cases}
+    30 x & \text{if } 5x \le c,\\
+    20 x + 2 c & \text{if } c < 5x \text{ and } 2x \le c,\\
+    30 x - 3 c & \text{if } c < 2x \text{ and } 10x \le 7c,\\
+    18 c & \text{if } 7c < 10x.
+  \end{cases}
+\]
+Checking each branch (note that $W_{36}(c, \cdot)$ is continuous on $[0, c]$) verifies four properties for all $0 \le x \le c$:
+(i)~$0 \le W_{36}(c, x) \le \min(30x, 18c)$;
+(ii)~$W_{36}(c, x) \ge 24x$ whenever $10x \le 7c$;
+(iii)~$W_{36}(c, x) \ge 6c$ whenever $5x \ge c$, and $W_{36}(c, x) = 30x - 3c \ge 12c$ whenever $c \le 2x$ and $10x \le 7c$ (by continuity at $2x = c$); and
+(iv)~(\emph{three-witness discount}) for every $d$ with $2d \le c$ and every $x \ge d$,
+\begin{equation}
+\label{eq:w36-discount}
+  W_{36}(c, x) + 10 d \le 30 x + 2 c.
+\end{equation}
+Indeed, for~\eqref{eq:w36-discount}: if $5x \le c$ then $10d \le 10x \le 2c$; if $c < 5x$ and $2x \le c$ then $20x + 2c + 10d \le 30x + 2c$; if $c < 2x$ and $10x \le 7c$ then $30x - 3c + 10d \le 30x + 2c$; and if $7c < 10x$ then $18c + 10d \le 23c = 21c + 2c < 30x + 2c$.
+
+\emph{Step~4 (Upper bound on allocated bundles).}
+Write $W_{36}(S) := \sum_{g \in S} W_{36}(c, v(g))$.
+First, $W_{36}(A_i) \le 30\,v(A_i) = 30c$.
+Next, every foreign bundle $B = A_j$ ($j \ne i$) satisfies $W_{36}(B) \le 36c$:
+if $|B| \le 2$, then $W_{36}(B) \le 2 \cdot 18c = 36c$;
+if $5\,v(B) \le 6c$, then $W_{36}(B) \le 30\,v(B) \le 36c$;
+otherwise $|B| \ge 3$ and $d := v(B) - c > c/5 > 0$.
+In that case, $W_{i,j}$ contains three distinct goods $g_1, g_2, g_3 \in B$ with $v(g_t) \ge d$, forcing $3d \le v(B) = c + d$ and hence $2d \le c$.
+Summing~\eqref{eq:w36-discount} over $g_1, g_2, g_3$ and $W_{36}(c, v(g)) \le 30\,v(g)$ over $B \setminus \{g_1, g_2, g_3\}$ gives
+\[
+  W_{36}(B) + 30 d \le 30\,v(B) + 6 c = 36 c + 30 d,
+\]
+so $W_{36}(B) \le 36c$.
+Summing over all $n$ bundles yields
+\begin{equation}
+\label{eq:w36-ub}
+  W_{36}(U) \le 30 c + 36(n - 1) c = 36 n c - 6 c < 36 n c.
+\end{equation}
+
+\emph{Step~5 (Lower bound on benchmark bundles and contradiction).}
+Suppose for contradiction that $10\,v(P_r) \ge 17c$ for all $r \in N$.
+Fix $P = P_r$ and split $P$ into $P_{\mathrm{big}} := \{g \in P : 10\,v(g) > 7c\}$ and $Q := P \setminus P_{\mathrm{big}}$.
+We show $W_{36}(P) \ge 36c$:
+\begin{itemize}
+  \item If $|P_{\mathrm{big}}| \ge 2$, each $g \in P_{\mathrm{big}}$ has weight $18c$, so $W_{36}(P) \ge 36c$.
+  \item If $|P_{\mathrm{big}}| = 0$, property~(ii) gives $10\,W_{36}(P) \ge 24 \cdot 10\,v(P) \ge 408c > 360c$, so $W_{36}(P) \ge 36c$.
+  \item If $P_{\mathrm{big}} = \{g_0\}$, then $W_{36}(c, v(g_0)) = 18c$ and $v(g_0) \le c$ imply $10\,v(Q) \ge 7c$; it suffices to prove $W_{36}(Q) \ge 18c$.
+  \emph{Subcase (a):} some $q \in Q$ satisfies $2\,v(q) \ge c$, so $W_{36}(c, v(q)) = 30\,v(q) - 3c \ge 12c$.
+  If some $y \in Q \setminus \{q\}$ has $5\,v(y) \ge c$, then $W_{36}(c, v(y)) \ge 6c$ gives $W_{36}(Q) \ge 18c$; otherwise every $y \in Q \setminus \{q\}$ has $W_{36}(c, v(y)) = 30\,v(y)$, so $W_{36}(Q) = 30\,v(Q) - 3c \ge 21c - 3c = 18c$.
+  \emph{Subcase (b):} every $g \in Q$ has $2\,v(g) < c$. Let $Q_{\mathrm{hi}} := \{g \in Q : 5\,v(g) > c\}$ and $Q_{\mathrm{lo}} := Q \setminus Q_{\mathrm{hi}}$.
+  Items in $Q_{\mathrm{lo}}$ weigh $30\,v(g)$ and items in $Q_{\mathrm{hi}}$ weigh $20\,v(g) + 2c > 6c$.
+  If $|Q_{\mathrm{hi}}| = 0$, $W_{36}(Q) = 30\,v(Q) \ge 21c$.
+  If $Q_{\mathrm{hi}} = \{g_1\}$, then $10\,v(g_1) < 5c$, so $W_{36}(Q) + 10\,v(g_1) = 30\,v(Q) + 2c \ge 23c > 18c + 10\,v(g_1)$.
+  If $|Q_{\mathrm{hi}}| = 2$, $W_{36}(Q) = 20\,v(Q_{\mathrm{hi}}) + 4c + 30\,v(Q_{\mathrm{lo}}) \ge 20\,v(Q) + 4c \ge 14c + 4c = 18c$.
+  If $|Q_{\mathrm{hi}}| \ge 3$, $W_{36}(Q) \ge 3 \cdot 6c = 18c$.
+\end{itemize}
+Summing over $r \in N$ yields $W_{36}(U) \ge 36nc$, contradicting~\eqref{eq:w36-ub}.
+Thus some $P_r$ satisfies $10\,v(P_r) < 17c$.
+
+Tightness at $\frac{10}{17}$ follows for $k = 3$ from Example~7.2 of~\citet{yamagata2026witness} ($n = 6h + 1$ identical agents achieving certified $3$-witness $\EFone$ with $v(A_0)/\MMS = (30h + 7)/(51h + 7) \to 10/17$), and for all $k \ge 3$ including $\EFX$ from~\citet{qin2026tight}.
+\end{proof}
+
+\begin{corollary}[Simultaneous Certified $3$-Witness $\EFone$ and $\frac{10}{17}\text{-}\MMS$ in Logarithmic Queries]
+\label{cor:mms-algo}
+For $n$ identical nonnegative additive agents accessed via a stateful adversarial comparison oracle, running Theorem~\ref{thm:e} (sorted-list balancer) at $k = 3$ computes a complete allocation satisfying both certified $3$-witness $\EFone$ and $v(A_r) \ge \frac{10}{17}\,\MMS(v, n, M)$ for every $r \in N$ using $O\bigl(n^2 \log n\,(1 + \lgp m)\bigr)$ comparisons.
+Applied to any single additive valuation $v_i$, this yields a complete $n$-partition that is simultaneously certified $3$-witness balanced and $\frac{10}{17}\text{-}\MMS_i$ in the same comparison bound.
+\end{corollary}
+
+While standalone approximate-$\MMS$ algorithms without envy-freeness guarantees achieve higher ratios under additive valuations (such as $\frac{3}{4}$ and beyond~\citep{ghodsi2018fair,akrami2024breaking}), Corollary~\ref{cor:mms-algo} delivers certified $3$-witness envy-freeness together with the exact $\EFX$-optimal uniform $\MMS$ guarantee in logarithmic comparison queries.
+
+\section{Comparison-Query Upper Bounds}
+\label{sec:upper}
+
+We now turn to deterministic comparison-query algorithms for certified $k$-witness $\EFone$ under identical nonnegative additive valuations and arbitrary stateful adversarial ties.
+
+\subsection{Outer State, Invariant, and Lock-and-Evict Meta-Theorem}
+\label{sec:meta-e0}
+
+An outer state $S = (\mathrm{active}, \mathrm{finished}, \{(\mathrm{free}_i, \mathrm{locked}_i)\}_{i \in N})$ partitions $M$ into finished bundles $B \in \mathrm{finished}$ and active bundles $A_i = \mathrm{free}_i \mathbin{\Vert} \mathrm{locked}_i$ ($i \in \mathrm{active}$), with $|\mathrm{active}| + |\mathrm{finished}| = n$.
+State $S$ satisfies the \emph{outer invariant} $\mathrm{ValidOuter}(S, \mathrm{lo}, \mathrm{hi})$ with bracket $\mathrm{lo} \le \mathrm{hi}$ (Figure~\ref{fig:bracket}) if:
+\begin{enumerate}
+  \item Every $i \in \mathrm{active}$ has $|\mathrm{locked}_i| \le k$, $\mathrm{lo} \le v(A_i) \le \mathrm{hi}$, and $v(g) \ge \mathrm{hi} - \mathrm{lo}$ for all $g \in \mathrm{locked}_i$.
+  \item Every $B \in \mathrm{finished}$ satisfies: (i) $v(B) \ge \mathrm{hi}$ if $\mathrm{active} \ne \emptyset$; and (ii) for every $g \in \Tail_k(B)$, $v(B) - v(g) \le \mathrm{lo}$ (if $\mathrm{active} \ne \emptyset$) and $v(B) - v(g) \le v(C)$ for all $C \in \mathrm{finished}$.
+\end{enumerate}
+Define the potential $\Phi(S) := |\mathrm{active}| + \sum_{i \in \mathrm{active}} (k - |\mathrm{locked}_i|) \le n k + n$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95, every node/.style={font=\scriptsize}]
+  \draw[->, thick] (0, 0.35) -- (9.6, 0.35) node[right] {$v(B)$};
+  \draw[thick] (1.0, 0.22) -- (1.0, 0.48) node[below=4pt] {$\mathrm{lo}$};
+  \draw[thick] (2.4, 0.22) -- (2.4, 0.48) node[below=4pt] {$\mathrm{lo}'$};
+  \draw[thick] (5.6, 0.22) -- (5.6, 0.48) node[below=4pt] {$\mathrm{hi}'$};
+  \draw[thick] (7.0, 0.22) -- (7.0, 0.48) node[below=4pt] {$\mathrm{hi}$};
+
+  \draw[dashed, gray] (1.0, 0.55) -- (1.0, 2.15);
+  \draw[dashed, gray] (7.0, 0.55) -- (7.0, 2.15);
+  \draw[<->, gray] (1.0, 2.02) -- (7.0, 2.02) node[midway, fill=white, inner sep=2pt] {old bracket width $\mathrm{hi}-\mathrm{lo}$};
+
+  \fill[blue!10] (2.4, 0.55) rectangle (5.6, 1.65);
+  \draw[blue!60!black, thick] (2.4, 0.55) -- (2.4, 1.65);
+  \draw[blue!60!black, thick] (5.6, 0.55) -- (5.6, 1.65);
+  \draw[<->, blue!70!black, thick] (2.4, 1.48) -- (5.6, 1.48) node[midway, fill=blue!10, inner sep=1pt] {$\mathrm{hi}'-\mathrm{lo}'$};
+  \node[blue!70!black, align=center] at (4.0, 0.96) {active bundles\\$v(A_i) \in [\mathrm{lo}', \mathrm{hi}']$};
+
+  \fill[green!12] (7.15, 0.55) rectangle (9.35, 1.65);
+  \draw[green!50!black, thick] (7.15, 0.55) -- (7.15, 1.65);
+  \draw[green!50!black, thick] (9.35, 0.55) -- (9.35, 1.65);
+  \node[green!45!black, align=center] at (8.25, 1.1) {finished bundles\\$v(B) \ge \mathrm{hi} \ge \mathrm{hi}'$};
+
+  \node[anchor=center] at (4.0, 2.40) {every earlier locked $g$: $v(g) \ge \mathrm{hi}-\mathrm{lo} \ge \mathrm{hi}'-\mathrm{lo}'$};
+\end{tikzpicture}
+\caption{Contracting active bracket $[\mathrm{lo}, \mathrm{hi}]$ in Lock-and-Evict: balancing weakly raises $\mathrm{lo}$ without exceeding $\mathrm{hi}$, and locking or evicting a maximum active bundle weakly lowers $\mathrm{hi}$, keeping all prior locked witnesses valid.}
+\label{fig:bracket}
+\end{figure}
+
+\begin{definition}[Valuation-Free Protected Balancer Interface]
+\label{def:balancer}
+A \emph{raw balancer} $\mathcal{B}$ is a deterministic comparison subroutine taking only $\mathcal{O}$ and a valid state $S$ ($\mathrm{active} \ne \emptyset$) and returning $S'$ with unchanged $\mathrm{active}$ and $\mathrm{finished}$.
+It satisfies the \emph{sufficient soundness interface} with budget $Q_{\mathrm{bal}}$ if, for every nonnegative additive $v$, consistent stateful oracle $\mathcal{O}$, and state $S$ satisfying $\mathrm{ValidOuter}(S, \mathrm{lo}, \mathrm{hi})$:
+$\mathcal{B}$ preserves every $\mathrm{locked}_i$, uses at most $Q_{\mathrm{bal}}$ queries, and yields $\mathrm{lo}' \ge \mathrm{lo}$ such that (a)~$\mathrm{ValidOuter}(S', \mathrm{lo}', \mathrm{hi})$ holds and (b)~for every maximum active bundle $h \in \arg\max_{x \in \mathrm{active}} v(A'_x)$ with $\mathrm{free}'_h \ne []$, its trailing free item $g^{*}$ satisfies $v(A'_h) - v(g^{*}) \le \mathrm{lo}'$.
+\end{definition}
+
+\begin{theorem}[Lock-and-Evict Meta-Theorem]
+\label{thm:meta-e0}
+Let $\mathcal{B}$ satisfy Definition~\ref{def:balancer} with budget $Q_{\mathrm{bal}}$.
+Then Algorithm~\ref{alg:lock-and-evict} computes a complete certified $k$-witness $\EFone$ allocation for any $n \ge 2, m \ge 0, k \ge 1$, identical nonnegative additive valuation, and consistent stateful adversarial comparison oracle in at most
+\[
+  (n k + n)\bigl(2(n - 1) + Q_{\mathrm{bal}}\bigr)
+\]
+comparison queries.
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\fbox{%
+\begin{minipage}{0.95\linewidth}
+\refstepcounter{algbox}\label{alg:lock-and-evict}%
+\footnotesize
+\textbf{Algorithm~\thealgbox: \texttt{LockAndEvict}$(\mathcal{B})$ and Top-Down Tail-Halving Balancer $\mathcal{B}$}\\[2pt]
+\hrule\vspace{3pt}
+\textbf{Outer Loop \texttt{LockAndEvict}$(\mathcal{B})$} (Input: $N$, $M$, $k \ge 1$, comparison oracle $\mathcal{O}$):
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Initialize $\mathrm{active} \gets N$, $\mathrm{finished} \gets []$, $\mathrm{free}_0 \gets M$, $\mathrm{free}_i \gets []$ ($i > 0$), $\mathrm{locked}_i \gets []$.
+  \item \textbf{while} $\mathrm{active} \ne \emptyset$ \textbf{do}
+  \item \hspace*{1em}\parbox[t]{\dimexpr\linewidth-1em\relax}{Find a maximum active bundle $h_1 \in \mathrm{active}$ via $|\mathrm{active}| - 1$ comparisons.}
+  \item \hspace*{1em}\parbox[t]{\dimexpr\linewidth-1em\relax}{\textbf{if} $|\mathrm{locked}_{h_1}| = k$ or $\mathrm{free}_{h_1} = []$ \textbf{then} evict $h_1$: remove $h_1$ from $\mathrm{active}$, prepend $\mathrm{free}_{h_1} \mathbin{\Vert} \mathrm{locked}_{h_1}$ to $\mathrm{finished}$.}
+  \item \hspace*{1em}\parbox[t]{\dimexpr\linewidth-1em\relax}{\textbf{else} invoke balancer $S \gets \mathcal{B}(S, \mathcal{O})$; find a maximum active bundle $h_2 \in \mathrm{active}$ ($|\mathrm{active}| - 1$ comparisons).}
+  \item \hspace*{2em}\parbox[t]{\dimexpr\linewidth-2em\relax}{\textbf{if} $\mathrm{free}_{h_2} \ne []$ and $|\mathrm{locked}_{h_2}| < k$ \textbf{then} pop last item $g^{*}$ from $\mathrm{free}_{h_2}$ and append $g^{*}$ to $\mathrm{locked}_{h_2}$.}
+  \item \hspace*{2em}\parbox[t]{\dimexpr\linewidth-2em\relax}{\textbf{else} evict $h_2$ as in Step~4.}
+  \item \textbf{return} $\mathrm{finished}$.
+\end{enumerate}
+\vspace{2pt}\hrule\vspace{3pt}
+\textbf{Subroutine $\mathcal{B}$ (Top-Down Tail-Halving Balancer)} (Input: active state $S$, oracle $\mathcal{O}$):
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item Set local tail lengths $\mathrm{tail}_i \gets |\mathrm{free}_i|$ for all $i \in \mathrm{active}$.
+  \item \textbf{for} pass $\ell = 0, 1, \dots, \lgp(m)$ \textbf{do} \quad (pass $0$ uses $t = \mathrm{tail}_i$; pass $\ell \ge 1$ uses $t = \ceil{\mathrm{tail}_i / 2}$)
+  \item \hspace*{1em}\parbox[t]{\dimexpr\linewidth-1em\relax}{Mark all $i \in \mathrm{active}$ pending; \textbf{for each} $i \in \mathrm{active}$ while $i$ is pending and $\mathrm{tail}_i > 0$:}
+  \item \hspace*{2em}\parbox[t]{\dimexpr\linewidth-2em\relax}{Split $\mathrm{free}_i = P_i \mathbin{\Vert} T$ with $|T| = t$; set remainder list $R \gets P_i \mathbin{\Vert} \mathrm{locked}_i$.}
+  \item \hspace*{2em}\parbox[t]{\dimexpr\linewidth-2em\relax}{Identify a minimum active bundle $j \in \mathrm{active}$ (linear scan or maintained sorted list).}
+  \item \hspace*{2em}\parbox[t]{\dimexpr\linewidth-2em\relax}{\textbf{if} $i = j$ or $\mathcal{O}(R, A_j) = \mathrm{true}$ ($v(R) \le v(A_j)$) \textbf{then} set $\mathrm{tail}_i \gets t$, mark $i$ done.}
+  \item \hspace*{2em}\parbox[t]{\dimexpr\linewidth-2em\relax}{\textbf{else} ($\mathcal{O}(R, A_j) = \mathrm{false}$, so $v(A_j) \le v(R)$): set $\mathrm{free}_i \gets P_i$, $\mathrm{free}_j \gets \mathrm{free}_j \mathbin{\Vert} T$, $\mathrm{tail}_i \gets \mathrm{tail}_i - t$, $\mathrm{tail}_j \gets t$; mark both $i$ and $j$ done (and re-insert $i, j$ if using the sorted list).}
+\end{enumerate}
+\end{minipage}}
+\end{figure}
+
+\begin{proof}
+Initially $\mathrm{ValidOuter}(S_0, 0, v(M))$ with $\Phi(S_0) = nk + n$.
+Each iteration has two cases.
+
+(1)~Finding $h_1$ takes $|\mathrm{active}| - 1 \le n - 1$ comparisons.
+If $|\mathrm{locked}_{h_1}| = k$ or $\mathrm{free}_{h_1} = []$, evicting $h_1$ sets $\mathrm{hi}' = v(A_{h_1}) \le \mathrm{hi}$.
+Every $g \in \Tail_k(A_{h_1})$ belongs to $\mathrm{locked}_{h_1}$, so $v(g) \ge \mathrm{hi} - \mathrm{lo} \ge v(A_{h_1}) - \mathrm{lo}$, giving $v(A_{h_1}) - v(g) \le \mathrm{lo} \le v(A_{h_1})$; every earlier $C \in \mathrm{finished}$ satisfies $v(C) \ge \mathrm{hi} \ge v(A_{h_1})$ and $v(C) - v(c) \le \mathrm{lo} \le v(A_{h_1})$ for $c \in \Tail_k(C)$; every remaining active $x$ obeys $\mathrm{lo} \le v(A_x) \le \mathrm{hi}'$ with contracted gap $\mathrm{hi}' - \mathrm{lo} \le \mathrm{hi} - \mathrm{lo}$; and $\Phi$ drops by at least $1$.
+
+(2)~Otherwise, $\mathcal{B}$ ($\le Q_{\mathrm{bal}}$ queries) returns $S_1$ obeying $\mathrm{ValidOuter}(S_1, \mathrm{lo}_1, \mathrm{hi})$ with $\mathrm{lo}_1 \ge \mathrm{lo}$, and finding $h_2$ takes at most $n - 1$ queries.
+If $\mathrm{free}_{h_2} \ne []$ and $|\mathrm{locked}_{h_2}| < k$, moving the trailing free item $g^{*}$ of $h_2$ to $\mathrm{locked}_{h_2}$ and setting $\mathrm{hi}' = v(A_{h_2}) \le \mathrm{hi}$ satisfies $v(g^{*}) \ge \mathrm{hi}' - \mathrm{lo}_1$ by Definition~\ref{def:balancer}(b), contracts the bracket, and drops $\Phi$ by $1$; otherwise $h_2$ is evicted as in~(1).
+Since $\Phi(S) \ge 0$ drops by at least $1$ per round and $\Phi(S) = 0 \iff \mathrm{active} = \emptyset$, termination occurs within $nk + n$ rounds with clause~(2) giving certified $k$-witness $\EFone$.
+\end{proof}
+
+\subsection{Top-Down Tail-Halving Balancers}
+\label{sec:tail-halving}
+
+We instantiate $\mathcal{B}$ with the Top-Down Tail-Halving Balancer (Algorithm~\ref{alg:lock-and-evict}).
+Say active bundle $i$ satisfies $\mathrm{TailInv}(i, \mathrm{lo}, B)$ if $\mathrm{tail}_i \le |\mathrm{free}_i|$, $\mathrm{tail}_i \le B$, and whenever $\mathrm{free}_i \ne []$, deleting the last $\mathrm{tail}_i$ items of $\mathrm{free}_i$ leaves value at most $\mathrm{lo}$.
+Starting from $\mathrm{tail}_i = |\mathrm{free}_i|$, Algorithm~\ref{alg:lock-and-evict} runs pass~$\ell = 0$ (handling $v(\mathrm{locked}_i) > \mathrm{lo}$, with post-pass tail bound $B_0 := m$) followed by $\lgp(m)$ halving passes $\ell = 1, \dots, \lgp(m)$ with post-pass tail bounds $B_\ell := \floor{(B_{\ell-1} + 1)/2}$.
+
+On pass~$\ell$, when pending bundle $i$ splits $\mathrm{free}_i = P_i \mathbin{\Vert} T$ ($|T| = t$) with $R = P_i \mathbin{\Vert} \mathrm{locked}_i$ against a minimum active bundle $j$ ($\mathrm{lo}_{\mathrm{cur}} := v(A_j) \ge \mathrm{lo}$):
+if $i = j$ or $\mathcal{O}(R, A_j) = \mathrm{true}$ ($v(R) \le v(A_j)$), setting $\mathrm{tail}_i \gets t$ certifies $\mathrm{TailInv}(i, v(A_j), B_\ell)$.
+Otherwise $v(A_j) \le v(R)$, and transferring $T$ to the end of $\mathrm{free}_j$ gives $v(A_j) \le v(R) \le v(A_i) \le \mathrm{hi}$ and $v(A_j) \le v(A_j \mathbin{\Vert} T) \le v(A_i) \le \mathrm{hi}$, so the active minimum $v(A_j)$ never decreases (preserving $\mathrm{TailInv}$ for bundles already marked done) and the bracket contracts to $[v(A_j), \mathrm{hi}]$.
+Recipient $j$ satisfies $\mathrm{TailInv}(j, v(A_j), B_\ell)$ because removing its new trailing $t$ items $T$ restores $A_j$.
+Donor $i$ satisfies $\mathrm{TailInv}(i, v(A_j), B_\ell)$ because $\mathrm{tail}'_i = \mathrm{tail}_i - t \le B_\ell$ (on pass~$0$, $\mathrm{free}'_i = []$), and deleting the last $\mathrm{tail}'_i$ items from $\mathrm{free}'_i = P_i$ leaves the exact same remainder as deleting the old last $\mathrm{tail}_i$ items from $\mathrm{free}_i$, which has value $\le \mathrm{lo}_{\mathrm{prev}} \le v(A_j)$.
+After $\lgp(m)$ halving passes, $B_{\lgp(m)} \le 1$, certifying Definition~\ref{def:balancer}(b).
+
+A current witness on a non-maximum bundle need not remain valid after rebalancing.
+Suppose Round~1 of Subroutine~$\mathcal{B}$ ends with $[\mathrm{lo}', \mathrm{hi}'] = [10, 20]$ and all-free active bundles $A_0 = [10]$ (value~$10$), $A_1 = [10, 1]$ (value~$11$), and $A_2 = [5, 2, 3, 10]$ (value~$20$).
+Every bundle satisfies $\mathrm{TailInv}(i, 10, 1)$ and Definition~\ref{def:balancer}(b) (in fact, this state is a fixed point of $\mathcal{B}$ when exact ties answer \texttt{true}), and the maximum bundle $A_2$ locks its trailing item~$10$ ($\mathrm{free}_2 = [5, 2, 3]$, $\mathrm{locked}_2 = [10]$).
+Good~$1 \in A_1$ is currently a valid witness ($11 - 1 = 10 \le 10$).
+If we also prematurely locked~$1$ on non-maximum $A_1$ ($\mathrm{free}_1 = [10]$, $\mathrm{locked}_1 = [1]$), then in Round~2 Subroutine~$\mathcal{B}$ leaves $A_2$ unchanged on pass~$0$ ($v([10]) \le 10 = v(A_0)$), transfers $T = [2, 3]$ from $A_2$ to $A_0$ on pass~$1$ ($v([5, 10]) = 15 > 10$, raising $A_0 = [10, 2, 3]$ to value~$15$ with $\mathrm{tail}_0 = 2$), and on pass~$2$ transfers $T = [3]$ from $A_0$ to the unique minimum bundle $A_1$ ($v([10, 2]) = 12 > 11 = v(A_1)$).
+Round~2 terminates with $A_0 = [10, 2]$ (value~$12$) and $A_1 = [10, 3, 1]$ (value~$14$, with~$1$ locked at the tail), where removing~$1$ leaves $13 > 12 = v(A_0)$, invalidating the locked witness. Ordinary $\EFone$ still holds: removing~$3$ leaves $11 \le 12$, and removing~$10$ from $A_2$ leaves $5$.
+Thus current validity alone cannot justify a permanent lock. On a maximum bundle, the bracket invariant provides the stronger guarantee needed for subsequent rounds.
+
+\begin{theorem}[Multi-Agent Lock-and-Evict Upper Bounds]
+\label{thm:e}
+For all $n \ge 2$, $m \ge 0$, $k \ge 1$, identical nonnegative additive valuations, and arbitrary stateful adversarial comparison oracles, deterministic algorithms compute certified $k$-witness $\EFone$ in:
+\begin{enumerate}
+  \item \textbf{(Linear-Scan Balancer)} $Q_{\mathrm{bal}} \le n^2(1 + \lgp m)$ and total queries
+  \[
+    Q_{\mathrm{lin}}(n, m, k) \le (n k + n)\bigl(2(n - 1) + n^2(1 + \lgp m)\bigr) = O\bigl(k n^3 (1 + \lgp m)\bigr).
+  \]
+  \item \textbf{(Sorted-List Balancer)} Initializing sorted active bundles by binary insertion ($\le n\lgp n$ queries) and re-inserting $i, j$ after each transfer ($\le 2\lgp n$ queries; non-decreasing order survives inconsistent ties by transitivity of $\le$) gives $Q_{\mathrm{bal}} \le n\lgp n + n(1 + 2\lgp n)(1 + \lgp m)$ and total queries
+  \[
+    Q_{\mathrm{srt}}(n, m, k) \le n(k+1)\bigl(2(n - 1) + n\lgp n + n(1 + 2\lgp n)(1 + \lgp m)\bigr) = O(kn^2\log n\,(1+\lgp m)).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Worst-Case vs.\ Per-Instance Behavior and Comparison at $k = 1$]
+\label{rem:esorted-per-instance}
+Two structural trade-offs merit emphasis.
+First, while the sorted-list balancer saves a $\Theta(n / \log n)$ factor in the worst case, it does not beat linear scan per instance: at $n = 16, m = 2048, k = 2$ with all-zero valuations and constant-\texttt{false} ties, linear scan executes far fewer queries because early evictions bypass sorting and re-insertion.
+Second, specializing Theorem~\ref{thm:e}(2) to $k = 1$ gives $O(n^2 \log n\,(1 + \lgp m))$ comparisons, versus $O(n \log n \log(2 + m/n))$ in~\citet{yamagata2026witness}: the extra factor of $n$ stems from locking one witness per outer round and resetting $\mathrm{tail}_i \gets |\mathrm{free}_i|$ in each call to $\mathcal{B}$ (because transfers into a previously balanced minimum bundle can cascade across rounds and obstruct cross-round amortization of $\mathrm{TailInv}$), while seeding all $m$ goods into $\mathrm{free}_0$ yields $\lgp m$ instead of $\log(2 + m/n)$ (an even initial $m/n$-split replaces $\lgp m$ by $\lgp\ceil{m/n}$ in pass~$0$ without eliminating the $O(nk)$ outer rounds).
+\end{remark}
+
+\subsection{Two-Agent Bracket-Crossing and Adversarial-Tie-Safe Sort+LPT}
+\label{sec:two-agent-and-sort}
+
+\begin{theorem}[Two-Agent Bracket-Crossing and Cut-and-Choose]
+\label{thm:d}
+For $n = 2$, any $m \ge 0$, $k \ge 1$, and stateful adversarial ties, certified $k$-witness $\EFone$ is computed in at most $(2k - 1)\lgp(m) + 4k - 3$ comparisons ($3\lgp(m) + 5$ for $k = 2$).
+For two \emph{heterogeneous} additive agents $(v_1, v_2)$, running this algorithm for Agent~1 followed by $1$ comparison for Agent~2 (cut-and-choose) produces an allocation that is envy-free for Agent~2 and certified $k$-witness $\EFone$ for both agents in at most $(2k - 1)\lgp(m) + 4k - 2$ queries.
+\end{theorem}
+
+\begin{proof}
+Maintain four lists $(R, V, L_{\mathrm{free}}, W)$ with high bundle $H = R \mathbin{\Vert} V$, low bundle $L = L_{\mathrm{free}} \mathbin{\Vert} W$, $v(L) \le v(H)$, and every locked $g \in V \cup W$ satisfying $v(g) \ge v(H) - v(L)$; initialize $R = M$ and $V = L_{\mathrm{free}} = W = []$.
+While $|V| < k$ and $R \ne []$:
+(1)~If $V \ne []$ (omitted on round~$1$), test $v(L \mathbin{\Vert} R) \le v(V)$ ($1$ query); if true, prepend $R$ to $L_{\mathrm{free}}$, set $H' = V$, and halt (the gap decreases by $2v(R) \ge 0$, preserving all witnesses).
+
+(2)~Otherwise $F(j) := v(L \mathbin{\Vert} R[0..j-1]) - v(R[j..|R|-1] \mathbin{\Vert} V)$ is non-decreasing with $F(0) \le 0 \le F(|R|)$; binary search brackets $F(\ell) \le 0 \le F(\ell + 1)$ in at most $\lgp(|R|) \le \lgp(m)$ comparisons (weak inequalities survive arbitrary ties).
+(3)~Write $R = P \mathbin{\Vert} [x] \mathbin{\Vert} S$ ($|P| = \ell$), $A = S \mathbin{\Vert} V$, $B = (L_{\mathrm{free}} \mathbin{\Vert} P) \mathbin{\Vert} W$, and $a = v(A), b = v(B), w = v(x), p = v(P)$; the bracket gives $|a - b| \le w$.
+Compare $A$ and $B$ ($1$ query), append $x$ to the witness list of the lighter side, and relabel that side as the new high bundle.
+The new gap $w - |a - b| \in [0, w]$ obeys $v(x) = w \ge w - |a - b|$ and drops below $v(H) - v(L) = w + a - b + 2p$ by $2p + 2\max(a - b, 0) \ge 0$, certifying $x$ while preserving all earlier witnesses in $V \cup W$.
+Each non-halting round adds one locked item and continues only while $|V| < k$, so at most $2k - 1$ rounds occur, using $\le (\lgp m + 1) + (2k - 2)(\lgp m + 2) = (2k - 1)\lgp(m) + 4k - 3$ queries.
+For heterogeneous $(v_1, v_2)$, letting Agent~2 pick her preferred bundle ($+1$ query) makes her envy-free (hence certified $k$-witness $\EFone$ in any order) while preserving Agent~1's witnesses.
+\end{proof}
+
+For large $n$ and $k$ (including exact $\EFX$), sorting plus LPT~\citep{plaut2020almost,aziz2020almost,yamagata2026witness} remains sound under stateful adversarial ties when implemented with binary-insertion sort and binary-insertion LPT (proved in Appendix~\ref{app:deferred-proofs}):
+
+\begin{proposition}[Adversarial-Tie-Safe Sort+LPT for Exact $\EFX$]
+\label{prop:sort-lpt}
+For all $n \ge 2$, $m \ge 0$, identical nonnegative additive valuations, and stateful adversarial comparison oracles, binary-insertion sort followed by binary-insertion LPT computes complete $\EFX$ in $0$ queries when $m \le n$ and at most
+\[
+  \sum_{i=1}^{m-1} \lgp(i + 1) + m \lgp(n) \le m\bigl(\lgp(m) + \lgp(n)\bigr) = O(m \log m)
+\]
+comparison queries when $m > n$.
+\end{proposition}
+
+\section{Lower Bounds and Tight Regime Characterizations}
+\label{sec:lower}
+
+Whereas every algorithm in Section~\ref{sec:upper} (and Theorem~\ref{thm:f7-ub} below) tolerates arbitrary history-dependent adversarial ties, every lower bound in Sections~\ref{sec:lower} and~\ref{sec:menu-and-barrier} holds already under the clean, \emph{stateless} standard tie rule $\mathcal{O}(X, Y) = \mathrm{true} \iff v(X) \le v(Y)$.
+Under this deterministic rule, each valuation follows a unique root-to-leaf path, and any decision tree valid under adversarial ties must succeed here in particular; matching our upper bounds therefore proves that stateful adversarial tie-breaking incurs zero asymptotic query overhead across every closed regime.
+
+\subsection{\texorpdfstring{Binary-Split $\EFone$ Lower Bound and Query-Size Requirement}{Binary-Split EF1 Lower Bound and Query-Size Requirement}}
+\label{sec:lb-ef1}
+
+\begin{theorem}[Binary-Split Lower Bound for Uncertified $\EFone$]
+\label{thm:f1}
+Every comparison decision tree of depth $d$ outputting an (even uncertified) $\EFone$ allocation for $n \ge 2$ identical nonnegative additive agents over $m$ goods satisfies $m \le n \cdot 2^d$, i.e., $d \ge \lgp(\ceil{m / n})$.
+\end{theorem}
+
+\begin{proof}
+Maintain a candidate set $S \subseteq M$, initially $S = M$.
+At query $(X, Y)$, split $S$ into $S_1 = S \cap (X \setminus Y)$ and $S_2 = S \setminus S_1$.
+If $|S_1| \ge |S_2|$, keep $S_1$ and answer $\mathrm{false}$ ($\mathbf{1}_P(X) = |P| > 0 = \mathbf{1}_P(Y)$ for nonempty $P \subseteq S_1$); otherwise keep $S_2$ and answer $\mathrm{true}$ ($\mathbf{1}_P(X) \le \mathbf{1}_P(Y)$ for $P \subseteq S_2$).
+At the reached leaf, $|S| \ge m / 2^d$ and every $\mathbf{1}_{\{a, b\}}$ ($a, b \in S$) follows the same path.
+If $|S| > n$, two distinct $a, b \in S$ share a bundle while another bundle holds neither, violating $\EFone$; hence $m / 2^d \le |S| \le n$.
+\end{proof}
+
+\begin{proposition}[Query Symmetric-Difference Size Lower Bound]
+\label{prop:query-size}
+Let $T$ be any comparison decision tree of depth $d$ solving existential $1$-witness $\EFone$ for $n \ge 2$ identical nonnegative additive agents over $m$ goods, and let $(X_1, Y_1), \dots, (X_t, Y_t)$ ($t \le d$) be the queries along the all-zero path (answering $\mathrm{true}$ at every node).
+Then $\sum_{\ell=1}^{t} |X_\ell \triangle Y_\ell| \ge m - n$.
+In particular, if $|X_\ell|, |Y_\ell| \le b$ along the all-zero path, then $2 b d \ge m - n$.
+\end{proposition}
+
+\begin{proof}
+Let $U := M \setminus \bigcup_{\ell=1}^{t} (X_\ell \triangle Y_\ell)$.
+For every distinct $a, b \in U$, $\mathbf{1}_{\{a, b\}}(X_\ell) = \mathbf{1}_{\{a, b\}}(Y_\ell)$ for all $\ell$, so $\mathbf{1}_{\{a, b\}}$ reaches the fixed all-zero leaf $\mathcal{A}_0$.
+If $|U| > n$, the pigeonhole principle puts some distinct $a, b \in U$ in one bundle of $\mathcal{A}_0$ while another bundle holds neither, violating $1$-witness $\EFone$.
+Thus $|U| \le n$ and $\sum_{\ell=1}^{t} |X_\ell \triangle Y_\ell| \ge |M \setminus U| \ge m - n$; when $|X_\ell|, |Y_\ell| \le b$, each term is at most $2b$, giving $2bd \ge m - n$.
+\end{proof}
+
+\subsection{\texorpdfstring{Stirling Joint Lower Bound via Direct Base-$3$ Unique Forcing}{Stirling Joint Lower Bound via Direct Base-3 Unique Forcing}}
+\label{sec:lb-stirling}
+
+\begin{lemma}[Direct Base-$3$ Unique $\EFX$ Forcing]
+\label{lem:base3}
+Let $P = \{p_0, \dots, p_{s-1}\} \subseteq M$ ($s \ge n$) and let $\Pi = \{B_1, \dots, B_n\}$ partition $P$ into $n$ nonempty unlabeled blocks.
+Designate $\min(B_j)$ as anchor $a_j$, assign the $s - n$ non-anchors distinct ranks $q(x) \in \{0, \dots, s - n - 1\}$, and set $V := 3^s$.
+Define $v : M \to \N$ by $v(g) = 3^{q(g)}$ for non-anchors $g \in P$, $v(a_j) = V - \sum_{x \in B_j \setminus \{a_j\}} 3^{q(x)}$ for anchors, and $v(g) = 0$ for $g \notin P$.
+Then every $B_j$ has value $V$, $\Pi$ (with zeros placed arbitrarily) is $\EFX$, and conversely every allocation $\mathcal{A} = (A_0, \dots, A_{n-1})$ satisfying existential $k$-witness $\EFone$ for $k \ge s - n + 1$ obeys $\{A_0 \cap P, \dots, A_{n-1} \cap P\} = \Pi$.
+\end{lemma}
+
+\begin{proof}
+Non-anchors sum to $(3^{s-n} - 1)/2 < V/2$, so every anchor exceeds $V/2$.
+Given existential $k$-witness $\EFone$ ($k \ge s - n + 1$), every bundle holds at least one good of $P$ (else a zero-value bundle envies a bundle with $\ge 2$ positive goods), so $|A_j \cap P| \le s - n + 1 \le k$.
+In each bundle $A_j$, witness set $W_j$ either contains a zero good (so $v(A_j) \le v(A_i)$ for all $i$) or satisfies $W_j = A_j \cap P$; hence $\mathcal{A}$ is projected $\EFX$ on $P$.
+No bundle holds two anchors (else another holds none and has value $< V/2$, while deleting one item from the two-anchor bundle leaves $> V/2$), pairing each $A_j$ with a unique anchor $a_{\pi(j)}$.
+If any non-anchor is misplaced, let $x^{*}$ be the globally highest-ranked misplaced non-anchor (rank $q^{*}$, weight $w := 3^{q^{*}}$, receiving bundle $A_h$, true anchor's bundle $A_\ell$).
+With $R := (w - 1)/2$, $v(A_h) \ge V + w - R$ and $v(A_\ell) \le V - w + R$, so deleting $x^{*}$ from $A_h$ leaves $(v(A_h) - w) - v(A_\ell) \ge w - 2R = 1 > 0$, contradicting projected $\EFX$ on $P$.
+\end{proof}
+
+\begin{theorem}[Stirling Joint Lower Bound]
+\label{thm:f2}
+Let $n \ge 2$, $k \ge 1$, $n \le s \le \min(m, n + k - 1)$, and $r \in \N$ with $s \cdot 2^r \le m$.
+Every comparison decision tree of depth $d$ computing an (existential or certified) $k$-witness $\EFone$ allocation satisfies
+\[
+  S(s, n) \cdot 2^r \le 2^d
+  \qquad\text{and}\qquad
+  n^{s-n} \cdot 2^r \le 2^d,
+\]
+so $d \ge \min(m - n, k - 1)\log_2 n + \floor{\log_2(m / \min(m, n + k - 1))}$ for $m \ge n$.
+\end{theorem}
+
+\begin{proof}
+Follow the binary-split adversary of Theorem~\ref{thm:f1} for $r$ steps keeping $|S_t| \ge s \cdot 2^{r-t}$ (any premature leaf at depth $t < r$ has $|S_t| \ge 2s > n$ and fails $\EFone$ on some $\mathbf{1}_{\{a, b\}}$, while every nonnegative valuation $v$ with $\mathrm{supp}(v) \subseteq S_r$ follows this path because $\mathrm{supp}(v) \subseteq S_1 \subseteq X \setminus Y \implies v(X) > 0 = v(Y)$ and $\mathrm{supp}(v) \subseteq S_2 \implies v(X) \le v(Y)$).
+Applying Lemma~\ref{lem:base3} to an $s$-subset $P \subseteq S_r$ gives $S(s, n) \le 2^{d-r}$, and $S(s, n) \ge n^{s-n}$ follows by induction from $S(s + 1, n) \ge n S(s, n)$.
+\end{proof}
+
+\begin{remark}[No Uniform $\Omega(k \log n)$ Bound for Varying $n$]
+\label{rem:f2-variable-n}
+The exponent is $\min(m - n, k - 1)\log_2 n$, not $k \log_2 n$: at $m = n + 1$ and $k = m$, two linear scans find the two smallest goods in $2m - 3 = O(n)$ comparisons and pair them to achieve $\EFX$.
+\end{remark}
+
+\subsection{\texorpdfstring{Joint $(n, m, k)$ Lower Bounds, Existential Collapse, and Explicit Constant $1/9$}{Joint (n, m, k) Lower Bounds, Existential Collapse, and Explicit Constant 1/9}}
+\label{sec:joint-f5-f6}
+
+When $n$ grows with $m$, Theorem~\ref{thm:f2} saturates at $s \le n + k - 1$.
+To capture both growing $n$ and growing $k$ simultaneously---and to collapse the existential and certified models on binary supports---we combine layered base-$3$ unique permutation forcing (Theorem~\ref{thm:f5}) with an all-heavy-bundles binary capacity bound (Theorem~\ref{thm:f6}).
+Whenever $m > nr$, Theorem~\ref{thm:f6}(3) exploits all $n - 1$ heavy bundles simultaneously and eliminates the factor of $n$, dominating single-heavy-bundle binary capacity bounds by a factor of $n - 1$ (Appendix~\ref{app:single-bundle} retains the single-heavy-bundle theorems for the narrow border $n(r - 1) + 1 \le m \le nr$).
+
+\begin{theorem}[Layered-Permutation Lower Bound]
+\label{thm:f5}
+Let $n \ge 2$, $1 \le a < k$, and $n a \le m$.
+Every comparison decision tree of depth $d$ computing an (existential or certified) $k$-witness $\EFone$ allocation satisfies
+\[
+  (n!)^{a - 1} \le 2^d
+  \qquad\text{and}\qquad
+  n^{n(a - 1)} \le 2^{2 d}.
+\]
+\end{theorem}
+
+\begin{proof}
+Designate $\{0, \dots, n - 1\}$ as anchors, $\{n, \dots, na - 1\}$ as $a - 1$ layers of $n$ non-anchors, and $\{na, \dots, m - 1\}$ as zero padding.
+Each $\boldsymbol{\pi} = (\pi_0, \dots, \pi_{a-2}) \in S_n^{a-1}$ assigns non-anchor $n + q$ ($0 \le q < n(a - 1)$) to target anchor $\tau(q) := \pi_{\floor{q/n}}(q \bmod n)$, forming blocks $B_i := \{i\} \cup \{n + q : \tau(q) = i\}$ of exact size $a$; distinct tuples induce distinct unlabeled partitions because anchors sit in distinct blocks.
+Set $V := 3^{na}$, $v(n + q) = 3^q$, and $v(i) = V - \sum_{q : \tau(q) = i} 3^q$; every anchor exceeds $V/2$.
+
+For any existential $k$-witness $\EFone$ allocation $\mathcal{A}$ ($k \ge a + 1 \ge 2$), each bundle holds a unique anchor $i_j$ as in Lemma~\ref{lem:base3}.
+If any non-anchor is misplaced, let $q^{*}$ be the globally largest such index ($g^{*} := n + q^{*}$, $w := 3^{q^{*}}$, receiving bundle $A_h$, true bundle $A_\ell$).
+With $R := (w - 1)/2$, $v(A_h) - v(A_\ell) \ge 2w - 2R = w + 1$.
+Every witness $x \in W \subseteq A_h$ obeys $v(x) \ge w + 1 > w = v(g^{*})$, so $g^{*} \notin W$, forcing $|W| = k$.
+Yet every good in $A_h$ of value $\ge w + 1$ lies in $B_{i_h}$, giving $k = |W| \le |B_{i_h}| = a < k$, a contradiction.
+Hence $(n!)^{a-1} \le 2^d$; squaring via $(n!)^2 = \prod_{j=1}^n j(n + 1 - j) \ge n^n$ yields $n^{n(a-1)} \le 2^{2d}$.
+\end{proof}
+
+\begin{remark}[Sharpness of $a < k$]
+\label{rem:f5-sharp}
+At $n = 2, a = k = 2, m = 4$ with $\pi_0 = (0, 1)$, $v = (80, 78, 1, 3)$ has target $\{0, 2\} \mid \{1, 3\}$, yet $A_0 = [0]$ ($80$), $A_1 = [2, 1, 3]$ ($82$) satisfies certified $2$-witness $\EFone$ (removing $1$ or $3$ leaves $4 \le 80$ or $79 \le 80$).
+\end{remark}
+
+\begin{theorem}[All-Heavy-Bundles Binary Capacity Lower Bound]
+\label{thm:f6}
+Let $n \ge 2$, $r \ge 1$, $s := n r - 1 \le m$, and $b := (n - 1) r$, and let $T$ be a comparison decision tree of depth $d$.
+\begin{enumerate}
+  \item \textbf{(Certified, $1 \le r \le k$)} If $T$ computes certified $k$-witness $\EFone$ on $\mathcal{F}_s$, then $\binom{m}{b} \le n \binom{s}{b} 2^d$ and $m^b \le n s^b 2^d$.
+  \item \textbf{(Existential, $1 \le r < k$)} If $T$ computes existential $k$-witness $\EFone$ on $\mathcal{F}_s$, the same bounds hold.
+  \item \textbf{(Unique light bundle, $1 \le r < k$ and $m > n r$)} Under~(2) with strict $m > n r$, the factor of $n$ vanishes:
+  \[
+    \binom{m}{b} \le \binom{s}{b} 2^d
+    \qquad\text{and}\qquad
+    m^b \le s^b 2^d.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On any $\mathbf{1}_P \in \mathcal{F}_s$, $1$-witness $\EFone$ implies $|v_P(A_j) - v_P(A_i)| \le 1$, so summing to $nr - 1$ forces a unique light bundle $A_{i^{*}}$ with $v_P(A_{i^{*}}) = r - 1$ while all $n - 1$ heavy bundles $A_j$ ($j \ne i^{*}$) have value $r$.
+In~(1), every good in $W_{i^{*}}(\mathcal{A}) := \bigcup_{j \ne i^{*}} \Tail_r(A_j)$ (size $b$) must lie in $P$.
+In~(2), every heavy bundle's witness set lies in $P$, forcing $\min(k, |A_j|) = |W_j| \le r < k$, so $|A_j| = r$ and $A_j \subseteq P$ (which also gives certified $k$-witness $\EFone$ in any order).
+Summing over $i^{*} \in N$ and $\le 2^d$ leaves yields $\binom{m}{s} \le n \binom{m - b}{s - b} 2^d$, implying~(1) and~(2).
+In~(3), every heavy bundle has exact size $r$, so $|A_{i^{*}}| = m - (n - 1)r > r$; thus $i^{*}$ is uniquely identified by $\mathcal{A}$ alone (the unique bundle of size $> r$).
+Each leaf therefore covers at most $\binom{m - b}{s - b}$ supports $P$, giving $\binom{m}{s} \le \binom{m - b}{s - b} 2^d$ and hence~(3).
+\end{proof}
+
+\begin{remark}[Sharpness of $r < k$ for Existential Capacity]
+\label{rem:f6-sharp}
+At $n = 2, r = k = 1, m = 3$, $A_0 = [0, 1], A_1 = [2]$ satisfies existential $1$-witness $\EFone$ on all $3$ singletons, exceeding the certified leaf bound $2\binom{2}{0} = 2$.
+\end{remark}
+
+\begin{theorem}[Unified Joint $(n, m, k)$ Lower Bound with Explicit Constant $1/9$]
+\label{thm:joint}
+For all integers $n \ge 2$, $m \ge 2n$, and $3 \le k \le m$, put $t := \min(n k, m)$.
+Every comparison decision tree of depth $d$ computing an (existential or certified) $k$-witness $\EFone$ allocation satisfies
+\[
+  (n m)^t \le t^t \cdot 2^{9 d},
+  \qquad\text{hence}\qquad
+  d \ge \frac{1}{9}\,t \log_2\!\left(\frac{n m}{t}\right) = \Omega\!\left(t \log\frac{n m}{t}\right).
+\]
+\end{theorem}
+
+\begin{proof}
+Set $a := \min(k - 1, \floor{m / n})$; then $2 \le a < k$, $na \le m$, and $t \le 3n(a - 1)$ (if $a = k - 1$ then $k \le 3(k - 2)$; if $a = \floor{m/n} \ge 2$ then $m < n(a + 1) \le 3n(a - 1)$).
+Cubing Theorem~\ref{thm:f5} yields
+\begin{equation}
+\label{eq:f5-cube}
+  n^t \le n^{3 n (a - 1)} \le 2^{6 d}.
+\end{equation}
+If $nk > m$, then $t = m$, and multiplying~\eqref{eq:f5-cube} by $m^m = t^t$ gives $(nm)^t \le t^t \cdot 2^{6d} \le t^t \cdot 2^{9d}$.
+
+Otherwise $t = nk \le m$.
+Put $r := k - 1 \ge 2$, $b := (n - 1)r$, and $s := nr - 1$.
+Since $n \ge 2$, we have strict $nr = nk - n < nk \le m$ and $s < t$, so Theorem~\ref{thm:f6}(3) yields $m^b \le s^b \cdot 2^d \le t^b \cdot 2^d$.
+Multiplying $n \le 2(n - 1)$ by $2k \le 3(k - 1)$ gives $t = nk \le 3b$.
+Cubing gives $m^{3b} \le t^{3b} \cdot 2^{3d}$, and cancelling $t^{3b - t} > 0$ from $m^t t^{3b - t} \le m^{3b}$ yields $m^t \le t^t \cdot 2^{3d}$.
+Multiplying by~\eqref{eq:f5-cube} produces $(nm)^t \le t^t \cdot 2^{9d}$.
+\end{proof}
+
+\begin{corollary}[Unified Tight Regimes Across Certified, Existential, and Tie Models]
+\label{cor:unified}
+Under identical nonnegative additive valuations and unknown item order ($m \ge n + 1$), with upper bounds valid under stateful adversarial ties and lower bounds holding already under stateless standard $\le$ ties:
+\begin{enumerate}
+  \item \textbf{Fixed-$n$ sublinear regime:} For fixed $n \ge 2$ and fixed $0 < \varepsilon < 1$, across all $1 \le k \le m^{1-\varepsilon}$, $Q_k^{\mathrm{exist}}(n, m) \le Q_k^{\mathrm{cert}}(n, m)$ and both equal $\Theta_{n,\varepsilon}(k \log m)$.
+  \item \textbf{Full-range fixed-$n$ lower bound:} For fixed $n \ge 2$ and all $1 \le k \le m$, $Q_k^{\mathrm{exist}}(n, m) = \Omega_n\bigl(k \log(2 + m / k)\bigr)$.
+  \item \textbf{Polynomial-$n$ regime:} For fixed $0 < \alpha < 1$, $n = \floor{m^\alpha}$, and $k \ge \ceil{m / n}$ (with $m$ large enough that $m \ge 2n$ and $k \ge 3$), $Q_k^{\mathrm{exist}}(n, m) \le Q_k^{\mathrm{cert}}(n, m)$ and both equal $\Theta_\alpha(m \log m)$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+For~(1), Theorem~\ref{thm:e} gives $O_n(k \log m)$.
+For $k = 1$, the lower bound follows from Theorem~\ref{thm:f1}.
+For $2 \le k \le m^{1-\varepsilon}$, put $r := k - 1 \ge k/2$ and $s := nr - 1 < n m^{1-\varepsilon}$.
+Whenever $m \ge (2n)^{2/\varepsilon}$, we have $m^{\varepsilon/2} \ge 2n$, hence strict $m > nr$ and $\log_2(m/s) > \log_2(m/(nr)) > \frac{\varepsilon}{2}\log_2 m$; Theorem~\ref{thm:f6}(3) therefore yields
+\[
+  d \ge (n - 1) r \log_2(m / s) \ge \frac{(n - 1)\varepsilon}{4}\,k \log_2 m = \Omega_{n,\varepsilon}(k \log m),
+\]
+while the finitely many smaller $m > n$ are covered by $d \ge 1$ (Theorem~\ref{thm:f1}).
+For~(2), $k = 1$ is Theorem~\ref{thm:f1}; for $2 \le k \le m / (2n)$, taking $r := k - 1 \ge k/2$ satisfies $nr < nk \le m/2 < m$ and $m/(nk) \ge 2$, so Theorem~\ref{thm:f6}(3) yields $d \ge (n - 1)r \log_2(m/(nr)) \ge \frac{n-1}{2}\,k \log_2(m/(nk)) = \Omega_n(k \log(2 + m/k))$; for $k > m / (2n)$, $\log_2(2 + m/k) \le \log_2(2 + 2n) = O_n(1)$ and Theorem~\ref{thm:f2} gives $d = \Omega_n(\min(m - n, k - 1)) = \Omega_n(m) = \Omega_n(k \log(2 + m/k))$ (absorbing finitely many small $m > n$ via $d \ge 1$).
+For~(3), $t = m$, so Theorem~\ref{thm:joint} gives $\frac{1}{9}\,m \log_2 n = \Omega_\alpha(m \log m)$, matching Proposition~\ref{prop:sort-lpt}.
+\end{proof}
+
+\subsection{\texorpdfstring{Sparse Regime $n < m < 2n$: Tight $\Theta(n + (m - n)\log n)$ Complexity}{Sparse Regime n < m < 2n: Tight Theta(n + (m - n) log n) Complexity}}
+\label{sec:sparse}
+
+We now close the complementary sparse regime $m = n + r$ ($1 \le r < n$) for all $3 \le k \le m$.
+
+\begin{theorem}[Sparse Equal-Valuation Path-Constraint Lower Bound]
+\label{thm:f7a}
+Let $n \ge 2$, $1 \le r < n$, $m = n + r$, and $k \ge 2$.
+Every comparison decision tree of depth $d$ computing an (existential or certified) $k$-witness $\EFone$ allocation satisfies $d \ge m - 1$.
+\end{theorem}
+
+\begin{remark}[Relation to {\citet[Theorem~3.5]{oh2021fairly}}]
+\label{rem:oh-credit}
+Theorem~\ref{thm:f7a} extends the equal-valuation perturbation argument of \citet[Theorem~3.5]{oh2021fairly} (value queries, $n = 2$, odd $m$, exact $\EFX$) to comparison queries, general $n \ge 2$, every sparse $m = n + r$, and existential $k \ge 2$ via complete bipartite connectivity $K_{2r, n-r}$, replacing real linear algebra by a pure-integer pigeonhole collision for zero-dependency Lean verification.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:f7a}]
+Follow the all-ones path $\pi$ of $\mathbf{1} \in \N^m$ under tie rule $\le$, recording its $t \le d$ queries $(X_\ell, Y_\ell)$ and leaf allocation $\mathcal{A} = (A_0, \dots, A_{n-1})$.
+Because $\mathcal{A}$ satisfies $k$-witness $\EFone$ ($k \ge 2$) on $\mathbf{1}$, $||A_j| - |A_i|| \le 1$, forcing zero empty bundles, $r$ pairs ($|A_j| = 2$, union $P$), and $n - r$ singletons ($|A_i| = 1$, union $S$).
+On any positive valuation $v$ where $\mathcal{A}$ satisfies existential $2$-witness $\EFone$, both goods in each pair are witnesses against every singleton, forcing $v(u) \le v(s)$ for all $u \in P, s \in S$.
+
+Suppose $d \le m - 2$, so $t \le m - 2$.
+Fix $g_0 \in M$, set $B := (2m)^d + 1$, and put $\mathcal{Z} := \{z \in \{0, \dots, B - 1\}^m : z(g_0) = 0\}$ ($|\mathcal{Z}| = B^{m-1}$).
+Each coordinate of $\Phi(z) := (z(X_\ell) - z(Y_\ell))_{\ell=1}^{t}$ takes $< 2mB$ integer values, so $|\Phi(\mathcal{Z})| \le (2mB)^t \le (2m)^d B^d < B^{d+1} \le |\mathcal{Z}|$.
+Pick distinct $z^{(1)}, z^{(2)} \in \mathcal{Z}$ with $\Phi(z^{(1)}) = \Phi(z^{(2)})$, and set $\delta := z^{(1)} - z^{(2)} \in \Z^m \setminus \{0\}$; then $\delta(g_0) = 0$, $|\delta(g)| < B$, and $\delta(X_\ell) = \delta(Y_\ell)$ for all $\ell$.
+Setting $M_0 := (m + 1) B + 1$, both $v^{\pm} := M_0 \mathbf{1} \pm \delta$ are positive and satisfy $v^{\pm}(X_\ell) - v^{\pm}(Y_\ell) = M_0(|X_\ell| - |Y_\ell|)$, so both follow $\pi$ to $\mathcal{A}$.
+Hence $\delta(u) = \delta(s)$ for all $u \in P, s \in S$; connectedness of $K_{2r, n-r}$ forces $\delta \equiv \delta(g_0) = 0$, a contradiction.
+\end{proof}
+
+\begin{theorem}[Sparse Layered-Permutation Lower Bound]
+\label{thm:f7b}
+Let $n \ge 2$, $1 \le r < n$, $m = n + r$, and $3 \le k \le m$.
+Writing $(n)_r := \prod_{j=0}^{r-1} (n - j)$, every comparison decision tree of depth $d$ computing an (existential or certified) $k$-witness $\EFone$ allocation satisfies $(n)_r \le 2^d$ and $n^r \le 2^{2 d}$, hence $d \ge \frac{r}{2}\log_2 n$.
+\end{theorem}
+
+\begin{proof}
+For each injection $\sigma : \{0, \dots, r - 1\} \hookrightarrow \{0, \dots, n - 1\}$, designate $0, \dots, n - 1$ as anchors and $n, \dots, n + r - 1$ as tail goods, set $V := 3^m$, $v_\sigma(n + q) = 3^q$, and $v_\sigma(i) = V - \sum_{q : \sigma(q) = i} 3^q$.
+Every target block $B_i := \{i\} \cup \{n + q : \sigma(q) = i\}$ has value $V$ and size $\le 2$, and distinct injections give distinct unlabeled partitions.
+On any existential $k$-witness $\EFone$ allocation ($k \ge 3$), each bundle holds a unique anchor $i_j$.
+Any misplaced tail good---taking the globally highest-ranked one $g^{*} = n + q^{*}$ of weight $w = 3^{q^{*}}$---produces $v_\sigma(A_h) - v_\sigma(A_\ell) \ge w + 1$, forcing $g^{*} \notin W$, $|W| = k \ge 3$, and $W \subseteq B_{i_h}$, contradicting $|B_{i_h}| \le 2$.
+Thus $(n)_r \le 2^d$, and pairing symmetric terms gives $((n)_r)^2 = \prod_{j=0}^{r-1}(n - j)(n - (r - 1 - j)) \ge n^r$, so $n^r \le 2^{2d}$.
+\end{proof}
+
+\begin{remark}[Sharpness of $k \ge 3$]
+\label{rem:f7b-k2}
+At $n = 3, r = 2, m = 5, k = 2$ and $\sigma = (0, 1)$, $v_\sigma = (242, 240, 243, 1, 3)$ has target $\{0, 3\} \mid \{1, 4\} \mid \{2\}$, yet $A_0 = [0]$ ($242$), $A_1 = [3, 1, 4]$ ($244$), $A_2 = [2]$ ($243$) satisfies certified $2$-witness $\EFone$ while failing $3$-witness $\EFone$ (removing $3$ leaves $243 > 242$).
+\end{remark}
+
+\begin{theorem}[Adversarial-Tie-Safe Linear Selection and Localized LPT]
+\label{thm:f7-ub}
+For all $n \ge 2$, $1 \le r < n$, $m = n + r$, identical nonnegative additive valuations, and stateful adversarial comparison oracles, complete $\EFX$ can be computed deterministically in at most
+\[
+  45 m + 45 n + 3 r \lgp(r) = O\bigl(n + r \log(r + 1)\bigr)
+\]
+comparison queries.
+\end{theorem}
+
+\begin{proof}
+We first adapt median-of-medians~\citep{blum1973time} to return a three-way partition $(L, p, R)$ of any length-$N$ list $U$ at rank $\mathrm{idx} < N$ ($|L| = \mathrm{idx}$, $v(x) \le v(p) \le v(y)$ for $x \in L, y \in R$) in at most $45N$ comparisons under inconsistent ties: after recursively selecting the median $5$-tuple $p_G$, items guaranteed to lie $\le p := p_{G,2}$ or $\ge p$ by transitivity of $\le$ are routed directly to $L$ or $R$ \emph{without} querying them, avoiding all-equal adversarial tie traps (the recurrence verification appears in Appendix~\ref{app:deferred-proofs}; the constant $45$ is a proved worst-case bound, not claimed optimal).
+
+Given $m = n + r$ goods ($1 \le r < n$):
+(1)~select rank $r$ on $M$ ($\le 45m$ queries) to split into the $r$ lightest goods $T$ and $n$ anchors $A$;
+(2)~select rank $r$ on $A$ ($\le 45n$ queries) to split $A$ into the $r$ lightest anchors $A_{\mathrm{light}}$ and $n - r$ heaviest anchors $A_{\mathrm{heavy}}$;
+(3)~binary-insertion sort $T$ descending and $A_{\mathrm{light}}$ ascending ($\le 2r\lgp r$ queries);
+(4)~initialize $r$ singleton bundles from $A_{\mathrm{light}}$ and run $r$ localized LPT steps on $T$ (placing each $t \in T$ into the minimum active bundle $B_{\min}$ and re-inserting in $\le \lgp r$ queries), leaving every $h \in A_{\mathrm{heavy}}$ as an untouched singleton.
+At step $s \in \{0, \dots, r - 1\}$, at least $r - s \ge 1$ active bundle remains a singleton $[a]$ ($a \in A_{\mathrm{light}}$), so $v(B_{\min}) \le v(a) \le v(h)$ for every $h \in A_{\mathrm{heavy}}$, while $t$ is a minimum-value good in $B_{\min} \cup \{t\}$.
+Hence complete $\EFX$ holds in at most $45m + 45n + 3r\lgp(r)$ comparisons.
+\end{proof}
+
+\begin{corollary}[Tight Sparse Characterization]
+\label{cor:sparse-tight}
+For all $n \ge 2$, $1 \le r < n$, $m = n + r$, and $3 \le k \le m$, $Q_k^{\mathrm{exist}}(n, m) \le Q_k^{\mathrm{cert}}(n, m)$ and both equal $\Theta\bigl(n + (m - n)\log n\bigr)$.
+\end{corollary}
+
+\begin{proof}
+The lower bound $\max(m - 1, \frac{r}{2}\log_2 n) \ge \frac{1}{4}(n + r\log_2 n)$ follows from Theorems~\ref{thm:f7a} and~\ref{thm:f7b}.
+Theorem~\ref{thm:f7-ub} achieves $O(n + r\log(r + 1))$, and $n + r\log_2(r + 1) \le n + r\log_2 n \le 3(n + r\log_2(r + 1))$ holds for all $1 \le r < n$ (split on $r^2 \le n$, where $r\log_2 n \le \sqrt{n}\log_2 n \le 2n$, versus $r^2 > n$, where $\log_2 n < 2\log_2(r + 1)$).
+\end{proof}
+
+\section{Universal $\EFX$ Menu Complexity, Advice Complexity, and the Coverage Barrier}
+\label{sec:menu-and-barrier}
+
+Beyond interactive decision trees, a natural mechanism-design question asks for the \emph{non-adaptive advice complexity} of $\EFX$: how small can a fixed \emph{universal $\EFX$ menu} $\mathcal{M}$ of unlabeled $n$-partitions be so that every positive additive valuation admits an $\EFX$ allocation in $\mathcal{M}$?
+Equivalently, $\ceil{\log_2 |\mathcal{M}|}$ measures the minimum number of bits of non-interactive recommendation needed to specify an $\EFX$ allocation in a two-stage mechanism where the menu is published in advance.
+Without item-ranking information ($m \ge n$), Lemma~\ref{lem:base3} at $s = m$ forces every one of the $S(m, n)$ nonempty unlabeled $n$-partitions of $M$ (and conversely, for any strictly positive additive valuation and $m \ge n$, no $\EFX$ allocation can contain an empty bundle, so these $S(m, n)$ partitions form a universal $\EFX$ menu), yielding exact cardinality $S(m, n)$.
+Revealing only the common ordinal item ranking $v(0) > v(1) > \dots > v(m - 1) > 0$ collapses the exact menu cardinality from $S(m, n)$ to $\sum_{s=1}^n S(m - n, s)$---an exponential compression whenever $m - n \ll m$ (for instance, from $S(n + 1, n) = \binom{n+1}{2}$ down to $1$ at $m = n + 1$):
+
+\begin{theorem}[Exact Pre-Sorted Universal $\EFX$ Menu Size, Uniqueness, and Query Complexity]
+\label{thm:c}
+Let $n \ge 2$.
+For $m = n$, the minimum pre-sorted universal $\EFX$ menu size is $M(n, n) = 1$.
+For all $m \ge n + 1$, the minimum size of a universal $\EFX$ menu over strictly decreasing positive additive valuations is
+\[
+  M(n, m) = \sum_{s=1}^{n} S(m - n, s),
+\]
+uniquely attained by the canonical LPT partition family.
+With pre-sorted items, $t = m - n = 1$ takes $0$ queries, deterministic $\EFX$ comparison-query complexity is $\Theta(t \log \min(n, t))$ for $t \ge 2$, and exact $m - 3$ for $n = 2, m \ge 3$; these query complexity bounds hold both for strictly decreasing positive valuations (under stateless $\le$ ties) and for weakly decreasing nonnegative valuations under stateful adversarial ties.
+\end{theorem}
+
+Appendix~\ref{app:theorem-c} proves Theorem~\ref{thm:c}; \texttt{EFXQuery.TheoremC} mechanizes the non-asymptotic menu minimality, uniqueness, Stirling bijection, comparison-tree lower bound, and exact $n = 2$ bounds, while the general-$n$ pre-sorted upper bound and asymptotic derivation are proved on paper.
+
+\begin{proposition}[Fixed-Output Maximum-Coverage Barrier]
+\label{prop:counting-barrier}
+For fixed $n \ge 2$ and $1 \le k \le m$, any lower bound based solely on the maximum probability mass covered by one output cannot exceed $m \log_2(2n) = O_n(m)$ for certified witnesses or $m \log_2 n$ (sharpened to $\log_2 S(m, n)$ for nonempty unlabeled partitions) for existential witnesses.
+\end{proposition}
+
+\begin{proof}
+Recording each good's bundle and, in the certified model, its membership in $\Tail_k$ determines all required inequalities, yielding at most $(2n)^m$ output classes ($n^m$ in the existential model; $S(m, n)$ for nonempty unlabeled partitions).
+Because $\EFX$ always exists, these classes cover the instance space, so under any distribution some class has mass at least $(2n)^{-m}$ (respectively $n^{-m}$); taking negative binary logarithms yields the bounds.
+\end{proof}
+
+\section{Mechanized Verification in Lean~4.35}
+\label{sec:lean}
+
+We formalize and audit 48 non-asymptotic declarations---universally quantified over all symbolic $n, m, k \in \N$, not bounded case checks---across a self-contained, zero-dependency, 12-module Lean~4.35.0-rc2 library (\texttt{EFXQuery}; Appendix~\ref{app:lean-inventory}), compiled with zero \texttt{sorryAx} and depending solely on Lean's standard axioms (\texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice} where non-constructive reasoning is used).
+The complete, anonymized Lean~4.35 library and self-contained Python test suite are provided in the supplementary artifact and reproduce offline via \texttt{lake build}, \texttt{python scripts/audit\_lean\_axioms.py}, and \texttt{pytest}.
+Polymorphic over \texttt{OrderedAddVal}, the library verifies:
+(i)~Theorem~\ref{thm:mms-10-17} (general heterogeneous $3$-witness $\frac{10}{17}\text{-}\MMS$), Proposition~\ref{prop:efx0-threshold} (exact threshold $k_* = m - n + 1$), and Proposition~\ref{prop:query-size} (query symmetric-difference bound) in \texttt{EFXQuery.WelfareMMS};
+(ii)~every multi-agent algorithm in this paper---Lock-and-Evict linear and sorted, two-agent bracket-crossing and cut-and-choose, general adversarial-tie-safe Sort+LPT (\texttt{EFXQuery.SortLPT}), and sparse selection--LPT---including exact non-asymptotic query counts and answer-history replay determinism against stateful oracles;
+(iii)~the pre-sorted menu bijection and exact $n = 2$ bounds; and
+(iv)~every non-asymptotic decision-tree lower-bound inequality, including $(nm)^t \le t^t \cdot 2^{9d}$.
+Only the general-$n$ pre-sorted upper bound, the single-output coverage barrier, and asymptotic corollaries remain paper proofs.
+
+\paragraph{Transfer to real valuations.}
+Lean instantiates \texttt{OrderedAddVal} on $\Z$ and exact $\Q$ (\texttt{QVal}).
+For each agent, consider the finite family of linear forms $z(X)-z(Y)$ and $10z(X)-17z(Y)$ over all $X,Y\subseteq M$, including the empty set.
+The common kernel of the forms vanishing at $v$ contains $v$ and has a rational basis by Gaussian elimination.
+Approximating the coordinates of $v$ in this basis by rationals yields $\tilde{v} \in \Q_{\ge 0}^m$ (with $\tilde{v}(g) \ge 0$ preserved via comparison with $\emptyset$) preserving every exact zero and every strict sign across both families---hence preserving all valid stateful oracle transcripts and witness inequalities via $z(X) - z(Y)$, as well as both weak and strict partition inequalities in Theorem~\ref{thm:mms-10-17} via $10z(X) - 17z(Y)$.
+
+\section{Open Problems}
+\label{sec:open}
+
+\begin{enumerate}
+  \item \textbf{Fixed-$n$ near-linear $k$ and exact $\EFX$.} With unknown item order, close the gap between $\Omega_n(k \log(2 + m / k))$ and $O_n(k \log m)$ for near-linear $k$ (at $k = m$, linear vs.\ sorting complexity); any superlinear lower bound must go beyond single-output coverage (Proposition~\ref{prop:counting-barrier}).
+  \item \textbf{Dense intermediate regime.} For $m \ge 2n$, $3 \le k \le m$, and $nk \ll m$, narrow the gap between $\Omega(nk \log(m / k))$ (Theorem~\ref{thm:joint}) and $O(k n^2 \log n \log m)$ (Theorem~\ref{thm:e}).
+  \item \textbf{Sparse two-witness complexity.} For $n < m < 2n$ and $k = 2$, is $O(n)$ possible between $m - 1$ (Theorem~\ref{thm:f7a}) and $O(n + r \log(r + 1))$ (Theorem~\ref{thm:f7-ub})?
+  \item \textbf{Heterogeneous valuations ($n \ge 3$).} Can certified $2$- or $3$-witness $\EFone$ be computed in $o(m)$ comparisons for fixed $n \ge 3$ heterogeneous additive agents without a shared value bracket? By Theorem~\ref{thm:mms-10-17}, an $o(m)$ algorithm at $k = 3$ would immediately yield sublinear-query $\frac{10}{17}\text{-}\MMS$ for heterogeneous additive agents.
+\end{enumerate}
+
+\paragraph{Use of AI tools.} We directed the research and take full responsibility for all results. OpenAI Codex and Google Gemini assisted with mathematical exploration, proof construction, manuscript drafting and revision, Python implementation, testing, and Lean formalization. AI-generated reviews suggested additional results and proof strategies; these reviews served as internal checks and did not constitute independent peer review.
+
+\appendix
+
+\section{Deferred Routine Proofs}
+\label{app:deferred-proofs}
+
+\begin{proof}[Proof of Proposition~\ref{prop:sort-lpt}]
+If $m \le n$, assigning at most one good per agent is trivially $\EFX$ in $0$ queries.
+For $m > n$, sort $M$ into $(g_0, \dots, g_{m-1})$ via binary-insertion sort: maintaining $v(g_0) \ge \dots \ge v(g_{r-1})$, inserting $x$ compares $[g_{\mathrm{mid}}]$ against $[x]$, narrowing left if $v(g_{\mathrm{mid}}) \le v(x)$ and right if $v(x) \le v(g_{\mathrm{mid}})$; transitivity of $\le$ preserves non-increasing order regardless of inconsistent tie answers, using $\sum_{i=1}^{m-1} \lgp(i + 1)$ comparisons.
+Next, keep $n$ initially empty bundles in non-decreasing true value order.
+For each $g_t$ ($t = 0, \dots, m - 1$), append $g_t$ to the minimum bundle $B_h$ and re-insert $B_h$ among the remaining $n - 1$ bundles by binary search ($\le \lgp n$ comparisons; transitivity preserves order).
+Because items arrive in non-increasing order, $g_t$ is a minimum-value good in $B_h \cup \{g_t\}$, so removing any $x \in B_h \cup \{g_t\}$ leaves at most $v(B_h) \le v(B_j)$ for all $j$.
+Since bundle values only increase thereafter, $\EFX$ holds throughout.
+\end{proof}
+
+\begin{proof}[Recurrence Details for Adversarial-Tie-Safe Selection in Theorem~\ref{thm:f7-ub}]
+For $N < 25$, binary-insertion sort on $U$ uses at most $N \lgp(N) \le 5N \le 45N$ comparisons and splits at $\mathrm{idx}$.
+For $N \ge 25$, group $U$ into $G = \floor{N / 5} \ge 5$ sorted $5$-tuples (each sorted by binary insertion in $\le 8$ comparisons, total $\le 8G$) plus $\mathrm{rem} \le 4$ leftovers.
+Recursively select the median $5$-tuple $p_G$ at rank $\floor{(G - 1)/2}$ by comparing middle elements $g_2$, returning $(\mathcal{L}_G, p_G, \mathcal{R}_G)$ with $|\mathcal{L}_G| = \floor{(G - 1)/2}$ and $|\mathcal{R}_G| = G - 1 - |\mathcal{L}_G| \ge \floor{(G - 1)/2}$ ($\le 45G$ queries by induction).
+Place $\{p_{G,0}, p_{G,1}\}$ and $\{g_0, g_1, g_2\}$ ($g \in \mathcal{L}_G$) directly into $L$, and $\{p_{G,3}, p_{G,4}\}$ and $\{g_2, g_3, g_4\}$ ($g \in \mathcal{R}_G$) directly into $R$ without querying them (valid by transitivity of $\le$); compare only the remaining $2(G - 1) + \mathrm{rem}$ elements once each against $p := p_{G,2}$.
+Both $|L|$ and $|R|$ are at least $3\floor{(G - 1)/2} + 2$, so the recursive side has size at most $N - 3\floor{(G - 1)/2} - 3$.
+Total queries are at most $8G + 45G + 2(G - 1) + \mathrm{rem} + 45(N - 3\floor{(G - 1)/2} - 3) \le 45N$, since $55G + 4 \le 135\floor{(G - 1)/2} + 135$ holds for every integer $G \ge 5$.
+\end{proof}
+
+\section{Single-Heavy-Bundle Binary Lower Bounds (Border Regime)}
+\label{app:single-bundle}
+
+Theorem~\ref{thm:f6}(3) in Section~\ref{sec:joint-f5-f6} dominates single-heavy-bundle binary capacity bounds by a factor of $n - 1$ whenever $m > nr$.
+For completeness---and to cover the narrow border $n(r - 1) + 1 \le m \le nr$---we record the Lean-verified single-heavy-bundle certified and existential lower bounds (\texttt{EFXQuery.LowerBoundsF1F3}).
+
+\begin{theorem}[Certified $k$-Witness Binary Lower Bound]
+\label{thm:f3}
+Let $n \ge 2$, $k \ge 1$, and $1 \le r \le k$ satisfy $s := n(r - 1) + 1 \le m$.
+Every comparison decision tree of depth $d$ computing certified positional $k$-witness $\EFone$ on $\mathcal{F}_s := \{\mathbf{1}_P : P \subseteq M,\ |P| = s\}$ satisfies
+\[
+  \binom{m}{r} \le n \binom{n(r-1)+1}{r} 2^d
+  \qquad\text{and}\qquad
+  m^r \le n \bigl(n(r-1)+1\bigr)^r 2^d.
+\]
+\end{theorem}
+
+\begin{proof}
+At any leaf outputting $\mathcal{A} = (A_0, \dots, A_{n-1})$, any compatible $P \in \binom{M}{s}$ has some bundle $A_{j^{*}}$ with $v_P(A_{j^{*}}) \ge r$ and some $A_{i^{*}}$ with $v_P(A_{i^{*}}) \le r - 1$.
+Thus $|A_{j^{*}}| \ge r$ and $\Tail_r(A_{j^{*}}) \subseteq \Tail_k(A_{j^{*}})$, and every $g \in \Tail_r(A_{j^{*}})$ must lie in $P$ (deleting a zero leaves $\ge r > r - 1$).
+Each $j^{*} \in N$ is therefore compatible with at most $\binom{m - r}{s - r}$ supports $P \in \binom{M}{s}$.
+Summing over $j^{*} \in N$ and $\le 2^d$ leaves gives $\binom{m}{s} \le n \binom{m - r}{s - r} 2^d$; applying $\binom{m}{s}\binom{s}{r} = \binom{m}{r}\binom{m - r}{s - r}$ and $(m - i)/(s - i) \ge m / s$ yields both inequalities.
+\end{proof}
+
+\begin{lemma}[Existential-to-Certified Collapse on Binary Support]
+\label{lem:f4-collapse}
+Let $n \ge 2$, $1 \le r < k$, and $s := n(r - 1) + 1 \le m$.
+On every $\mathbf{1}_P \in \mathcal{F}_s$, any existential $k$-witness $\EFone$ allocation $\mathcal{A}$ automatically satisfies certified positional $k$-witness $\EFone$ under every within-bundle ordering.
+\end{lemma}
+
+\begin{proof}
+Averaging gives a light bundle $L$ with $v_P(L) \le r - 1$.
+For any $B, C$ with $v_P(B) > v_P(C)$, every witness $x \in W \subseteq B$ ($|W| = \min(k, |B|)$) lies in $P$, so $|W| \le v_P(B)$.
+Picking any $w_0 \in W$ (nonempty since $v_P(B) \ge 1$ and $k \ge 2$) yields $v_P(B) - 1 \le v_P(L) \le r - 1$, hence $\min(k, |B|) = |W| \le v_P(B) \le r < k$.
+Thus $|B| < k$ and $W = B$, so every good in $B$ eliminates envy regardless of ordering.
+\end{proof}
+
+\begin{theorem}[Existential $k$-Witness Binary Lower Bound]
+\label{thm:f4}
+Let $n \ge 2$, $1 \le r < k$, and $s := n(r - 1) + 1 \le m$.
+Every comparison decision tree of depth $d$ computing existential $k$-witness $\EFone$ on $\mathcal{F}_s$ satisfies
+\[
+  \binom{m}{r} \le n \binom{n(r-1)+1}{r} 2^d
+  \qquad\text{and}\qquad
+  m^r \le n \bigl(n(r-1)+1\bigr)^r 2^d.
+\]
+\end{theorem}
+
+\begin{proof}
+Order every leaf arbitrarily; Lemma~\ref{lem:f4-collapse} reduces directly to Theorem~\ref{thm:f3}.
+\end{proof}
+
+\begin{remark}[Sharpness of $r < k$]
+\label{rem:f4-sharp}
+At $n = 2, m = 4, k = r = 2$ and $P = \{0, 1, 3\}$, $A_0 = [0, 1, 2], A_1 = [3]$ satisfies existential $2$-witness $\EFone$ via $\{0, 1\}$, yet $\Tail_2(A_0) = \{1, 2\}$ contains the zero good $2$ and fails certified $2$-witness $\EFone$.
+\end{remark}
+
+\section{\texorpdfstring{Proof of Theorem~\ref{thm:c} (Pre-Sorted Universal $\EFX$ Menu Complexity)}{Proof of Pre-Sorted Universal EFX Menu Complexity}}
+\label{app:theorem-c}
+
+For $m = n$, any strictly decreasing positive additive valuation assigns one good per agent in the unique $\EFX$ partition (removing the sole good from any bundle leaves $0$), so $M(n, n) = 1$.
+
+Now assume $m \ge n + 1$ and write $t = m - n \ge 1$.
+
+\emph{Step~1 (Upper bound: canonical LPT family).}
+Given any strictly decreasing positive valuation $v(0) > v(1) > \dots > v(m - 1) > 0$, initialize bundle $j$ with good $j$ ($0 \le j < n$) and insert goods $g = n, \dots, m - 1$ sequentially into a currently minimum-value bundle (breaking ties by smallest bundle index).
+By induction on $g$, the partial allocation after inserting $g$ is $\EFX$: $g$ is the minimum-value good in its receiving bundle $A_j \cup \{g\}$, so removing any item leaves at most $v(A_j) \le v(A_i)$.
+Because goods $0, \dots, n - 1$ lie in distinct blocks, every LPT partition groups the $t$ tail goods $\{n, \dots, m - 1\}$ into $s \in \{1, \dots, n\}$ nonempty blocks $G_1, \dots, G_s$ ordered by $\min(G_1) < \dots < \min(G_s)$.
+Whenever a previously untouched anchor receives its first tail good $\min(G_r)$, it must be the lightest untouched anchor $n - r$, so $G_r$ attaches to anchor $n - r$ ($1 \le r \le s$) while anchors $0, \dots, n - s - 1$ remain singletons.
+Distinct partitions $\{G_1, \dots, G_s\}$ thus produce distinct unlabeled partitions of $M$, giving at most $\sum_{s=1}^{n} S(m - n, s)$ canonical LPT partitions.
+
+\emph{Step~2 (Lower bound and uniqueness: base-$3$ forcing).}
+Conversely, fix any unlabeled partition $\{G_1, \dots, G_s\}$ of $\{n, \dots, m - 1\}$ ($1 \le s \le n$) ordered by $\min(G_1) < \dots < \min(G_s)$, and let $\Pi$ be its canonical LPT partition.
+Assign tail good $g \in \{n, \dots, m - 1\}$ weight $w(g) = 3^{m - 1 - g}$, set $C = 3^{t + 2}$, assign each active anchor $n - r$ weight $v(n - r) = C - \sum_{g \in G_r} w(g)$, and assign each singleton anchor $j \in \{0, \dots, n - s - 1\}$ weight $v(j) = C + (n - s - j)$.
+Because $\min(G_1) < \dots < \min(G_s)$, the leading power of $3$ in $\sum_{g \in G_r} w(g)$ strictly decreases with $r$, ensuring $v(0) > \dots > v(n - s - 1) > C > v(n - s) > \dots > v(n - 1) > w(n) > \dots > w(m - 1) > 0$.
+Every anchor exceeds the total tail weight, so every $\EFX$ bundle holds exactly one anchor.
+The $s$ active anchors plus all tail goods total $s C$, so some active bundle has value $\le C$; hence no singleton anchor (value $> C$) may receive a tail good, and the global highest misplaced tail-good argument of Lemma~\ref{lem:base3} forces every tail good into its target block.
+Thus $\Pi$ is the unique $\EFX$ partition for this strictly decreasing valuation, proving exact cardinality $M(n, m) = \sum_{s=1}^{n} S(m - n, s)$, minimality, and uniqueness.
+
+\emph{Step~3 (Pre-sorted query complexity).}
+For $t = 1$, $M(n, n + 1) = 1$, so $0$ queries suffice.
+For $t \ge 2$, any comparison tree needs at least $M(n, m)$ leaves, giving $d \ge \ceil{\log_2 M(n, m)} = \Theta(t \log \min(n, t))$ (with $b = \min(n, \floor{t / 2})$, placing the first $b$ tail goods in distinct blocks and the rest freely gives $\ge b^{t-b}$ partitions, and $M(n, m) \ge 2$ for $t \in \{2, 3\}$).
+Conversely, keeping touched anchors in non-decreasing true value order via binary insertion (valid under arbitrary stateful adversarial ties by transitivity of $\le$, and requiring only weak non-increasing item order $v(0) \ge \dots \ge v(m - 1) \ge 0$) and tracking the lightest untouched anchor $n - r - 1$ inserts each tail good in at most $1 + \lgp(\min(n, t))$ comparisons, matching $O(t \log \min(n, t))$.
+For $n = 2, m \ge 3$, $M(2, m) = 2^{m - 3}$ gives lower bound $m - 3$, matched by seeding $[0]$ and $[1, 2]$ and placing each remaining good into the lighter bundle with $1$ comparison each (valid under weak non-increasing order and stateful ties).
+
+\section{Audited Lean~4.35 Declaration Inventory}
+\label{app:lean-inventory}
+
+Table~\ref{tab:lean-inventory} maps all 12 zero-dependency modules and 48 axiom-audited non-asymptotic declarations of \texttt{EFXQuery} to the results in Sections~\ref{sec:model}--\ref{sec:menu-and-barrier} and Appendix~\ref{app:single-bundle}.
+
+\begin{table}[h]
+\centering
+\caption{Summary of the 12-module Lean~4.35 library (\texttt{EFXQuery}) and its 48 axiom-audited declarations.}
+\label{tab:lean-inventory}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}p{.22\linewidth}p{.14\linewidth}p{.45\linewidth}p{.13\linewidth}@{}}
+\toprule
+Module & Paper result & Audited declarations (48 total) & Axiom profile \\
+\midrule
+\texttt{EFXQuery.\allowbreak{}Common} & \S\ref{sec:model}, \S\ref{sec:lean} & \texttt{OrderedAddVal} ($\Z$, exact \texttt{QVal} $\Q$), \texttt{RawOracle}, \texttt{replayOracle}, \texttt{OracleSound}, \texttt{OrderedAllocTree} & Infrastructure \\
+\texttt{EFXQuery.\allowbreak{}WelfareMMS} & Thm.~\ref{thm:mms-10-17}, Props.~\ref{prop:efx0-threshold}, \ref{prop:query-size} & \texttt{three\_\allowbreak{}witness\_\allowbreak{}implies\_\allowbreak{}10\_\allowbreak{}17\_\allowbreak{}mms}, \texttt{efx0\_\allowbreak{}threshold\_\allowbreak{}sufficient}, \texttt{efx0\_\allowbreak{}threshold\_\allowbreak{}necessary}, \texttt{query\_\allowbreak{}symmdiff\_\allowbreak{}size\_\allowbreak{}lower\_\allowbreak{}bound}, \texttt{bounded\_\allowbreak{}bundle\_\allowbreak{}query\_\allowbreak{}lower\_\allowbreak{}bound} (5) & Standard classical \\
+\texttt{EFXQuery.\allowbreak{}TheoremC} & Thm.~\ref{thm:c} & \texttt{theoremC\_\allowbreak{}universal\_\allowbreak{}menu\_\allowbreak{}minimality\_\allowbreak{}and\_\allowbreak{}uniqueness}, \texttt{comp\_\allowbreak{}tree\_\allowbreak{}depth\_\allowbreak{}n2\_\allowbreak{}lower}, \texttt{comp\_\allowbreak{}tree\_\allowbreak{}depth\_\allowbreak{}n2\_\allowbreak{}upper} (3) & Standard classical \\
+\texttt{EFXQuery.\allowbreak{}TheoremD} & Thm.~\ref{thm:d} & \texttt{theoremD\_\allowbreak{}identical\_\allowbreak{}correct}, \texttt{theoremD\_\allowbreak{}het2\_\allowbreak{}cut\_\allowbreak{}and\_\allowbreak{}choose} (2) & Pure (\texttt{propext}, \texttt{Quot.sound}) \\
+\texttt{EFXQuery.\allowbreak{}TheoremE} & Thms.~\ref{thm:meta-e0}, \ref{thm:e} & \texttt{theoremE\_\allowbreak{}linear\_\allowbreak{}valuation\_\allowbreak{}independent}, \texttt{metaTheoremE0\_\allowbreak{}lock\_\allowbreak{}evict}, \texttt{metaTheoremE0\_\allowbreak{}valuation\_\allowbreak{}independent}, \texttt{theoremE\_\allowbreak{}linear\_\allowbreak{}correct} (4) & Pure (3) / classical (1) \\
+\texttt{EFXQuery.\allowbreak{}TheoremESorted} & Thm.~\ref{thm:e} & \texttt{theoremE\_\allowbreak{}sorted\_\allowbreak{}correct}, \texttt{theoremE\_\allowbreak{}sorted\_\allowbreak{}valuation\_\allowbreak{}independent} (2) & Standard classical \\
+\texttt{EFXQuery.\allowbreak{}SortLPT} & Prop.~\ref{prop:sort-lpt} & \texttt{runSortLPTEFX0}, \texttt{sort\_\allowbreak{}lpt\_\allowbreak{}efx0\_\allowbreak{}correct}, \texttt{sort\_\allowbreak{}lpt\_\allowbreak{}efx0\_\allowbreak{}valuation\_\allowbreak{}independent} (3) & Standard classical \\
+\texttt{EFXQuery.\allowbreak{}LowerBoundsF1F3} & Thm.~\ref{thm:f1}, App.~\ref{app:single-bundle} & \texttt{f1\_\allowbreak{}binary\_\allowbreak{}depth\_\allowbreak{}bound}, \texttt{f3\_\allowbreak{}certified\_\allowbreak{}kwitness\_\allowbreak{}lower\_\allowbreak{}bound}, \texttt{f3\_\allowbreak{}power\_\allowbreak{}corollary}, \texttt{binary\_\allowbreak{}existential\_\allowbreak{}to\_\allowbreak{}certified}, \texttt{f4\_\allowbreak{}existential\_\allowbreak{}binomial\_\allowbreak{}bound}, \texttt{f4\_\allowbreak{}existential\_\allowbreak{}power} (6) & Standard classical \\
+\texttt{EFXQuery.\allowbreak{}LowerBoundsF2} & Thm.~\ref{thm:f2} & \texttt{f2\_\allowbreak{}stirling\_\allowbreak{}joint\_\allowbreak{}lower\_\allowbreak{}bound}, \texttt{f2\_\allowbreak{}explicit\_\allowbreak{}pow\_\allowbreak{}lower\_\allowbreak{}bound} (2) & Standard classical \\
+\texttt{EFXQuery.\allowbreak{}LowerBoundsJoint} & Thms.~\ref{thm:f5}, \ref{thm:f6}, \ref{thm:joint} & \texttt{fact\_\allowbreak{}sq\_\allowbreak{}ge\_\allowbreak{}pow}, \texttt{f5\_\allowbreak{}unique\_\allowbreak{}projection}, \texttt{f5\_\allowbreak{}layered\_\allowbreak{}permutation\_\allowbreak{}bound}, \texttt{f5\_\allowbreak{}explicit\_\allowbreak{}pow\_\allowbreak{}bound}, \texttt{f6\_\allowbreak{}certified\_\allowbreak{}binomial\_\allowbreak{}bound}, \texttt{f6\_\allowbreak{}certified\_\allowbreak{}power\_\allowbreak{}bound}, \texttt{f6\_\allowbreak{}binary\_\allowbreak{}existential\_\allowbreak{}to\_\allowbreak{}certified}, \texttt{f6\_\allowbreak{}existential\_\allowbreak{}binomial\_\allowbreak{}bound}, \texttt{f6\_\allowbreak{}existential\_\allowbreak{}power\_\allowbreak{}bound}, \texttt{f5\_\allowbreak{}f6\_\allowbreak{}joint\_\allowbreak{}explicit\_\allowbreak{}bound}, \texttt{f6\_\allowbreak{}existential\_\allowbreak{}no\_\allowbreak{}n\_\allowbreak{}factor\_\allowbreak{}binom}, \texttt{f6\_\allowbreak{}existential\_\allowbreak{}no\_\allowbreak{}n\_\allowbreak{}factor\_\allowbreak{}pow}, \texttt{f5\_\allowbreak{}f6\_\allowbreak{}joint\_\allowbreak{}explicit\_\allowbreak{}bound\_\allowbreak{}nine} (13) & Pure (1) / classical (12) \\
+\texttt{EFXQuery.\allowbreak{}SparseRegime} & Thms.~\ref{thm:f7a}, \ref{thm:f7b} & \texttt{f7a\_\allowbreak{}sparse\_\allowbreak{}linear\_\allowbreak{}lower\_\allowbreak{}bound}, \texttt{fallingFact\_\allowbreak{}sq\_\allowbreak{}ge\_\allowbreak{}pow}, \texttt{f7b\_\allowbreak{}unique\_\allowbreak{}projection}, \texttt{f7b\_\allowbreak{}sparse\_\allowbreak{}permutation\_\allowbreak{}bound}, \texttt{f7b\_\allowbreak{}sparse\_\allowbreak{}pow\_\allowbreak{}bound} (5) & Pure (1) / classical (4) \\
+\texttt{EFXQuery.\allowbreak{}SparseUpperBound} & Thm.~\ref{thm:f7-ub} & \texttt{runSparseSelectionLPT}, \texttt{sparse\_\allowbreak{}selection\_\allowbreak{}lpt\_\allowbreak{}correct}, \texttt{sparse\_\allowbreak{}selection\_\allowbreak{}lpt\_\allowbreak{}valuation\_\allowbreak{}independent} (3) & Standard classical \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Detailed Comparison with Closest Prior Work}
+\label{app:literature}
+
+Table~\ref{tab:lit} summarizes how our model and results relate to the closest prior work on MMS guarantees and query or communication complexity of fair division.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Comparison with closest prior work on $\EFX$/$\MMS$ guarantees and query or communication complexity of fair division.}
+\label{tab:lit}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{.18\linewidth}p{.21\linewidth}p{.20\linewidth}p{.34\linewidth}@{}}
+\toprule
+Reference & Oracle / Model & Fairness Target & Relation to This Work \\
+\midrule
+\citet{amanatidis2018comparing}, \citet{caragiannis2019unreasonable} & Offline additive valuations & $\EFX$, $\mathrm{PMMS}$, $\frac{4}{7}\text{-}\MMS$ & Define $\EFX$/$\mathrm{PMMS}$ and establish $\EFX \Rightarrow \frac{4}{7}\text{-}\MMS$ \\
+\citet{plaut2019communication} & Communication complexity & Exact EF, PROP, $\MMS$ & Communication model; different fairness targets \\
+\citet{aziz2020almost}, \citet{plaut2020almost} & Offline / value queries & $\EFX$ existence, Sort+LPT & Offline identical-valuation $\EFX$ baseline (extended to stateful ties in Prop.~\ref{prop:sort-lpt}) \\
+\citet{oh2021fairly} & Value queries, unsorted & $\EFone$, $\EFX$ & $O(\log m)$ for $n = 2$ $\EFone$; $\Omega(m)$ value queries for $n = 2$ odd-$m$ $\EFX$ (Thm.~3.5 extended in Thm.~\ref{thm:f7a}) \\
+\citet{chaudhury2024efx} & Offline heterogeneous additive & Exact $\EFX$ ($n = 3$) & Proves $\EFX$ existence for $n = 3$ heterogeneous agents (ensuring Thm.~\ref{thm:mms-10-17} realizes $\frac{10}{17}\text{-}\MMS$ for $n \le 3$) \\
+\citet{bu2024logarithmic} & Comparison queries, unsorted & PROP1, $\EFone$ ($k = 1$) & WINE~2024; $\Theta(\log m)$ for $k = 1$ identical additive; base case of our hierarchy \\
+\citet{feige2025low} & Communication protocols & $\EFone$, $\MMS$, $\EFX$ & Low-communication fair division protocols; distinct from comparison decision trees \\
+\citet{filos2026approximate} & Free rankings + $k$ singleton value queries & Approximate $\EFX$ & Tight bounds for constant $n, k$; different oracle model \\
+\citet{yamagata2026witness} & Comparison queries, unsorted & Certified $k$-witness $\EFone$ & Defines model; proves $\frac{1}{2}\text{-}\MMS$ ($k = 2$) and $\frac{4}{7}\text{-}\MMS$ ($k = 3$) with $\frac{10}{17}$ Ex.~7.2; solves $k = 1$ in $O(n\log n\log(2+m/n))$; poses $k = 2$ open problem (\S 7.1) \\
+\citet{qin2026tight} & General additive valuations & $\EFX$, $\mathrm{PMMS} \Rightarrow \MMS$ & Proves exact $\frac{10}{17}\text{-}\MMS$ for $\EFX$ and $\mathrm{PMMS}$; Thm.~\ref{thm:mms-10-17} achieves the same tight constant with only $3$ witnesses \\
+\citet{lin2026chores} & Comparison queries, chores & $\EFone$ / PROP1 for chores & Cost-minimization chores ($k = 1$) \\
+\citet{lin2026ef1} & Comparison queries, heterogeneous goods & $\EFone$ ($k = 1$, uncertified) & $O(n^8 \log m)$ for heterogeneous $k = 1$; no $k \ge 2$ witnesses \\
+\citet{dupre2026computing} & Value queries, heterogeneous goods & $\EFone$ ($k = 1$) & $O(n^5 \log^2 m)$ value queries for $k = 1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
