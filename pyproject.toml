@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "efx-query"
-version = "1.0.0"
+version = "1.0.1"
 description = "Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations (Manuscript, Lean 4.35 Formalization, and Verification Suite)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
-  { name = "Zihao Wang", email = "ZIHAO030@e.ntu.edu.sg" },
+  { name = "Zihao Wang", email = "koooki3ovo@gmail.com" },
 ]
 keywords = [
   "fair-division",

@@ -27,7 +27,7 @@ SUMMARY_TEX = REPO_ROOT / "paper" / "summary.tex"
 REFS_BIB = REPO_ROOT / "paper" / "references.bib"
 
 AUTHOR_BLOCK_RE = re.compile(r"\\author\{(?:[^{}]|\{[^{}]*\})*\}", re.DOTALL)
-DATE_BLOCK_RE = re.compile(r"\\date\{[^{}]*\}")
+DATE_BLOCK_RE = re.compile(r"(?m)^\\date\{[^\r\n]*\}[ \t]*\r?$")
 
 
 def anonymize_preprint_tex(main_text: str) -> str:

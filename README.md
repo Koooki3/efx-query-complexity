@@ -5,8 +5,8 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B%20(pytest)-3776ab)](pyproject.toml)
 [![License: MIT / CC BY 4.0](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY%204.0-blue)](LICENSE)
 
-**Author**: Zihao Wang (Independent Researcher, `ZIHAO030@e.ntu.edu.sg`)  
-**Artifact Contents**: Standalone preprint LaTeX source (`paper/main.tex`), two-page technical summary (`paper/summary.tex`), verified bibliography (`paper/references.bib`, 24 entries), zero-dependency Lean 4.35 formalization (12 modules, 48 axiom-audited non-asymptotic declarations), valuation-isolated Python reference implementations and exhaustive verifiers, and double-blind review tooling.
+**Author**: Zihao Wang (Independent Researcher, `koooki3ovo@gmail.com`)
+**Artifact Contents**: Standalone preprint LaTeX source (`paper/main.tex`), two-page technical summary (`paper/summary.tex`), verified bibliography (`paper/references.bib`, 25 entries), zero-dependency Lean 4.35 formalization (12 modules, 48 axiom-audited non-asymptotic declarations), valuation-isolated Python reference implementations and exhaustive verifiers, and double-blind review tooling.
 
 ---
 
@@ -18,6 +18,10 @@ We study the welfare guarantee and deterministic binary subset-comparison query 
 2. **Resolving the Yamagata & Sumita (2026, §7.1) Open Problem & Logarithmic $\frac{10}{17}\text{-}\mathrm{MMS}$ Partitions**: Under identical nonnegative additive valuations with unknown item order and arbitrary history-dependent (non-consistent) adversarial tie-breaking, Lock-and-Evict computes certified $k$-witness $\mathrm{EF1}$ in $O(k n^2 \log n\,(1 + \operatorname{lg}_+ m))$ comparisons—giving $\Theta(\log m)$ comparisons for constant $n$ and $k = 2$, and simultaneously delivering certified $3$-witness $\mathrm{EF1}$ and an $\mathrm{EFX}$-optimal $\frac{10}{17}\text{-}\mathrm{MMS}$ partition in $O(n^2 \log n\,(1 + \operatorname{lg}_+ m))$ comparisons at $k = 3$.
 3. **Matching Certified & Existential Complexity Across Parameter Regimes (and Tie Models)**: All upper bounds resist stateful adversarial ties, while all matching lower bounds already hold under stateless standard $\le$ ties. Certification and tie-robustness incur zero asymptotic overhead across every regime we close (fixed-$n$ sublinear $k$, sparse $n < m < 2n$, and polynomial $n = \lfloor m^\alpha \rfloor$). We also establish the exact $\mathrm{EFX}_0$ witness threshold $k_* = m - n + 1$, a query symmetric-difference size lower bound ($\sum |X_\ell \triangle Y_\ell| \ge m - n$), an explicit $1/9$ unified joint lower bound for $m \ge 2n$, and exact unsorted ($S(m, n)$) and pre-sorted ($\sum_{s=1}^n S(m - n, s)$) universal $\mathrm{EFX}_0$ menu sizes (advice complexity).
 4. **Zero-Dependency Lean 4.35 Verification**: 48 non-asymptotic algorithmic, welfare, structural, and decision-tree declarations (universally quantified over all $n, m, k \in \mathbb{N}$) across 12 modules—including general Sort+LPT—compile offline with zero external dependencies, zero `sorryAx`, and standard Lean axioms only.
+
+Version 1.0.1 adds a four-bundle obstruction to concave weights within the local certificate framework, traces the method to Chen et al. (2013) via Qin, and distinguishes exact ties from comparison errors. The main guarantees are unchanged. The archived DOI identifies v1.0.0 only.
+
+The Lean audit covers the weak per-partition welfare inequality. The concavity obstruction, strictness, tightness, transfer to real values, the general pre-sorted upper bound, the coverage barrier and asymptotic deductions use paper proofs. The Python implementation is tested separately.
 
 All non-asymptotic bounds use $\operatorname{lg}_+(x) := \lceil \log_2 \max(1, x) \rceil$ ($0$ queries suffice for $m \le n$).
 
@@ -44,7 +48,7 @@ See [docs/THEOREMS-AND-EVIDENCE.md](docs/THEOREMS-AND-EVIDENCE.md) for the full 
 ├── paper/
 │   ├── main.tex                  # Standalone general preprint (arXiv-compatible, single-column)
 │   ├── summary.tex               # Two-page anonymous technical summary
-│   └── references.bib            # Verified BibTeX bibliography (24 entries, 0 warnings)
+│   └── references.bib            # Verified BibTeX bibliography (25 entries, 0 warnings)
 ├── lean/
 │   ├── lean-toolchain            # Pinned Lean v4.35.0-rc2 (zero Mathlib / network dependencies)
 │   ├── lakefile.toml             # Lake package manifest (`EFXQuery`)
@@ -87,6 +91,8 @@ python scripts/audit_lean_axioms.py
 
 ### 2. Python Reference Algorithms, Exhaustive Verification & Manuscript Hygiene
 
+Clone the tag or extract the complete source ZIP into its own directory. For the release ZIP, first verify its SHA-256 against the release checksums. Run the commands from the root. The anonymous builder checks the Git index in a checkout and the bundled SHA-256 inventory in an archive. Changes to covered files invalidate the archive inventory. Use a checkout for development. Git is required for the test that creates an isolated checkout.
+
 Requires Python 3.10+ and `pytest` (optional `pymupdf` enables the compiled PDF negative-control test):
 
 ```bash
@@ -97,7 +103,7 @@ PYTHONPATH=src python -m pytest -v
 
 ```bash
 # Compile standalone general preprint (from paper/)
-cd paper && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+(cd paper && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex)
 
 # Derive anonymized ACM conference wrapper (strips author identity; configure `--ec-style` as needed)
 python scripts/build_ec_submission.py --out-dir build/review --submission-id XXX
@@ -108,16 +114,27 @@ python scripts/build_anonymous_bundle.py --out build/efx-query-anonymous.zip
 
 ---
 
+## Release verification
+
+The PDF and source ZIP use separate licenses. Verify SHA256SUMS.txt against the downloaded assets. The release workflow signs their verified digests using GitHub Actions. This attests to release checksums, not to the author’s personal identity or a reproducible TeX build. For each asset, run the following from the download directory, substituting the ZIP filename to verify the archive.
+
+~~~bash
+gh attestation verify main.pdf --repo Koooki3/efx-query-complexity --predicate-type https://github.com/Koooki3/efx-query-complexity/release-checksums/v1
+~~~
+
+BUNDLE.sha256 covers only the anonymous builder inputs, normalizing CRLF to LF. The archive checksum above protects the entire ZIP, including that inventory.
+
 ## Citation
 
-GitHub and Zenodo read citation metadata directly from [`CITATION.cff`](CITATION.cff), or use the BibTeX entry below:
+Cite the [revised paper](https://github.com/Koooki3/efx-query-complexity/releases/download/v1.0.1/main.pdf) for the paper and the [v1.0.1 release](https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.1) for the software. The earlier [v1.0.0 preprint](https://doi.org/10.5281/zenodo.25496009) remains available. See [`CITATION.cff`](CITATION.cff), or use the BibTeX entry below:
 
 ```bibtex
 @misc{wang2026threewitnesses,
   author       = {Wang, Zihao},
   title        = {{Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations}},
   year         = {2026},
-  howpublished = {Preprint and Lean~4.35 formalization, \url{https://github.com/Koooki3/efx-query-complexity}}
+  url          = {https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.1},
+  howpublished = {GitHub revision, version 1.0.1}
 }
 ```
 
@@ -125,7 +142,7 @@ GitHub and Zenodo read citation metadata directly from [`CITATION.cff`](CITATION
 
 ## Transparency Statement on AI Assistance
 
-The author directed the research and takes responsibility for the results. OpenAI Codex and Google Gemini assisted with mathematical exploration, proof construction, manuscript drafting and revision, Python implementation, testing, and Lean formalization. AI-generated reviews suggested additional results and proof strategies. These reviews were internal checks and did not constitute independent peer review.
+The author directed the research and takes responsibility for the results. OpenAI Codex and Google Gemini assisted with mathematical exploration, proof construction, manuscript drafting and revision, Python implementation, testing, and Lean formalization. Google AI Mode also supplied simulated reviewer feedback. AI-generated reviews suggested additional results and proof strategies. These reviews were internal checks and did not constitute independent peer review.
 
 ---
 
@@ -133,4 +150,4 @@ The author directed the research and takes responsibility for the results. OpenA
 
 - **Code, Lean 4 proofs, scripts, and tests**: [MIT License](LICENSE)
 - **Manuscript sources (`paper/`) and documentation (`docs/`, `README.md`)**: [CC BY 4.0](LICENSE)
-- **Contact**: Zihao Wang (`ZIHAO030@e.ntu.edu.sg`)
+- **Contact**: Zihao Wang (`koooki3ovo@gmail.com`)

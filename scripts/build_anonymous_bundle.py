@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build a self-contained, double-blind anonymous reproduction bundle (`.zip`) for conference review.
 
-Packages ONLY Git-tracked standalone reproduction files (Lean 4.35 library, tracked axiom audit,
+Packages only inventory-checked standalone reproduction files (Lean 4.35 library, tracked axiom audit,
 Python algorithms/verifiers, self-contained pytest suite, anonymized paper sources, and technical
 docs), excluding `work/`, `.git/`, `CITATION.cff`, maintainer-only provenance scripts, and author
 identifying metadata.
 
-- Uses `git ls-files` as the authoritative tracked inventory and rejects any untracked stray
+- Checks the local Git index or the release inventory and rejects any untracked stray
   files found inside allowlisted directories.
 - Substitutes `docs/ANONYMOUS-README.md` as the archive root `README.md`, anonymizes
   `paper/main.tex` and `pyproject.toml`, and strips internal sandbox-specific notes from the
@@ -19,6 +19,7 @@ identifying metadata.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -54,12 +55,13 @@ ANON_README_SOURCE = "docs/ANONYMOUS-README.md"
 EXCLUDED_CACHE_DIRS = {"__pycache__", ".lake", ".pytest_cache", ".git"}
 
 AUTHOR_BLOCK_RE = re.compile(r"\\author\{(?:[^{}]|\{[^{}]*\})*\}", re.DOTALL)
-DATE_BLOCK_RE = re.compile(r"\\date\{[^{}]*\}")
+DATE_BLOCK_RE = re.compile(r"(?m)^\\date\{[^\r\n]*\}[ \t]*\r?$")
 
 FORBIDDEN_ANONYMOUS_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("windows_user_path", re.compile(r"[A-Za-z]:[/\\]Users[/\\]", re.IGNORECASE)),
     ("macos_user_path", re.compile(r"/Users/[A-Za-z0-9._-]+/")),
     ("unix_home_path", re.compile(r"/home/[A-Za-z0-9._-]+/")),
+    ("preprint_identifier", re.compile(r"10\.5281/zenodo\.|ssrn\.com/", re.IGNORECASE)),
     ("author_name", re.compile(r"\bZihao\s+Wang\b", re.IGNORECASE)),
     ("author_email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("github_identity", re.compile(r"\bKoooki3\b|efx-query-complexity|github\.com/[A-Za-z0-9._-]+", re.IGNORECASE)),
@@ -81,8 +83,11 @@ def git_tracked_files(repo_root: Path = REPO_ROOT) -> set[str]:
 
 
 def collect_bundle_files(repo_root: Path = REPO_ROOT, *, require_git: bool = True) -> list[Path]:
-    """Collect allowlisted files, strictly enforcing Git-tracked membership when `require_git=True`."""
-    tracked = git_tracked_files(repo_root) if require_git else None
+    """Collect allowlisted files, checking a local Git index or an exact archive inventory."""
+    if not require_git:
+        raise ValueError("Inventory checks cannot be disabled")
+    checkout = (repo_root / ".git").exists()
+    tracked = git_tracked_files(repo_root) if checkout else None
     files: list[Path] = []
     untracked_strays: list[str] = []
 
@@ -119,7 +124,26 @@ def collect_bundle_files(repo_root: Path = REPO_ROOT, *, require_git: bool = Tru
     if tracked is not None and ANON_README_SOURCE not in tracked:
         raise ValueError(f"Anonymous README template is not Git-tracked: {ANON_README_SOURCE}")
 
-    return sorted(set(files))
+    files = sorted(set(files))
+    for path in [*files, anon_readme]:
+        if path.resolve() != repo_root.resolve() / path.relative_to(repo_root):
+            raise ValueError(f"Refusing linked bundle input: {path.name}")
+    if not checkout:
+        manifest = repo_root / "BUNDLE.sha256"
+        if manifest.is_symlink() or not manifest.is_file():
+            raise ValueError("Expected a Git checkout or a release with BUNDLE.sha256")
+        if manifest.read_text(encoding="utf-8") != bundle_inventory(repo_root, files):
+            raise ValueError("Release inventory mismatch: missing, added or modified bundle input")
+    return files
+
+
+def bundle_inventory(root: Path, files: list[Path]) -> str:
+    entries = []
+    for path in [*files, root / ANON_README_SOURCE]:
+        name = path.relative_to(root).as_posix()
+        digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        entries.append(f"{digest}  {name}\n")
+    return "".join(sorted(entries))
 
 
 def _anonymize_pyproject(text: str) -> str:
@@ -214,7 +238,7 @@ def main() -> int:
     except (FileNotFoundError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
-    print(f"PASS: built anonymous bundle {out_zip} ({len(archived)} tracked files, zero anonymity leaks).")
+    print(f"PASS: built anonymous bundle {out_zip} ({len(archived)} inventory-checked files, anonymity checks passed).")
     return 0
 
 

@@ -24,6 +24,7 @@ from pathlib import Path
 
 
 ANONYMITY_PDF_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("preprint_identifier", re.compile(r"10\.5281/zenodo\.|ssrn\.com/", re.IGNORECASE)),
     ("email_address", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("github_repo_url", re.compile(r"github\.com/[A-Za-z0-9._-]+", re.IGNORECASE)),
     ("independent_researcher", re.compile(r"\bIndependent\s+Researcher\b", re.IGNORECASE)),
@@ -57,6 +58,10 @@ def check_pdf_artifact(
     page_texts = [page.get_text() for page in doc]
     total_pages = len(page_texts)
 
+    if enforce_anonymous:
+        metadata = str(doc.metadata) + str(doc.get_toc()) + str([p.get_links() for p in doc])
+        if doc.embfile_count() or any(pat.search(metadata) for _, pat in ANONYMITY_PDF_PATTERNS):
+            raise AssertionError(f"{pdf_path.name}: deanonymizing metadata, links or attachments")
     for p_idx, text in enumerate(page_texts, 1):
         if "??" in text:
             raise AssertionError(f"{pdf_path.name} page {p_idx} contains unresolved '??'")

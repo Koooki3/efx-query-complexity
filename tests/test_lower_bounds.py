@@ -717,3 +717,25 @@ def test_f6_existential_no_n_factor_and_global_constant_one_ninth() -> None:
                 assert (n * m) ** t <= (t ** t) * (2 ** (9 * max(d_f5, d_f6_tight)))
 
 
+
+
+def test_four_bundle_obstruction_to_concave_weight_certificates() -> None:
+    """Exact local constraints after scaling values by ten and weights by 36c."""
+    from fractions import Fraction
+
+    c = 10
+    cap = 36 * c
+    weights = {x: Fraction(w36_weight(c, x), cap) for x in (2, 5, 7, 10)}
+    for bundle in ((10, 10), (5, 5, 5)):
+        assert all(sum(bundle) - x <= c for x in bundle)
+        assert sum(weights[x] for x in bundle) == 1
+    for bundle in ((10, 7), (10, 5, 2)):
+        assert sum(bundle) == 17
+        assert sum(weights[x] for x in bundle) == 1
+    # The first two constraints bound w(1), w(1/2) from above.
+    one_upper, half_upper = Fraction(1, 2), Fraction(1, 3)
+    fifth_lower = 1 - one_upper - half_upper
+    seven_tenths_lower = 1 - one_upper
+    assert 2 * 2 + 3 * 7 == 5 * 5
+    chord = (2 * fifth_lower + 3 * seven_tenths_lower) / 5
+    assert chord == Fraction(11, 30) > half_upper

@@ -47,7 +47,8 @@ def test_bibliography_and_citation_consistency() -> None:
     bib_keys = _parse_bib_keys(bib_text)
     cite_keys = _parse_tex_cites(tex_text)
 
-    assert len(bib_keys) == 24, f"Expected 24 bibliography entries, got {len(bib_keys)}"
+    assert len(bib_keys) == 25, f"Expected 25 bibliography entries, got {len(bib_keys)}"
+    assert "chen2013maximizing" in cite_keys and "10.1016/j.tcs.2013.02.033" in bib_text
     assert cite_keys, "No \\cite commands found in paper/main.tex"
     assert cite_keys - bib_keys == set(), f"Undefined citation keys: {sorted(cite_keys - bib_keys)}"
     assert bib_keys - cite_keys == set(), f"Uncited bibliography entries: {sorted(bib_keys - cite_keys)}"
@@ -170,6 +171,7 @@ def test_tex_structure_labels_refs_and_ec_anonymization() -> None:
     email_re = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
     for anon_name, anon_src in (("ec.tex", ec_text), ("summary.tex", summary_text), ("anon_preprint", anon_preprint)):
         assert email_re.search(anon_src) is None, f"Email address leaked in {anon_name}"
+        assert "10.5281/" not in anon_src
         assert "Independent Researcher" not in anon_src, f"Affiliation leaked in {anon_name}"
 
     # Key mathematical hygiene & review fixes locked against regression
@@ -192,6 +194,9 @@ def test_tex_structure_labels_refs_and_ec_anonymization() -> None:
         assert "three-piece concave" not in text
     assert "convex on $[1/2,2/3]$" in main_text
     assert "55/52" in main_text
+    assert "non-strict partition bound" in main_text
+    assert "explicit finite query upper bounds" in main_text
+    assert "Chen, Epstein, Kleiman" in summary_text
     assert "non-asymptotic" in main_text
     assert "non-asymptotic" in summary_text
     assert "stateless" in main_text
@@ -323,6 +328,26 @@ def test_anonymous_bundle_collect_and_anonymity_audit(tmp_path: Path) -> None:
         target = checkout / path.relative_to(REPO_ROOT)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
+    inventory = checkout / "BUNDLE.sha256"
+    with pytest.raises(ValueError, match="BUNDLE.sha256"):
+        bmod.prepare_bundle_payloads(checkout)
+    files = bmod.collect_bundle_files(REPO_ROOT)
+    inventory.write_text(bmod.bundle_inventory(REPO_ROOT, files), encoding="utf-8")
+    assert bmod.prepare_bundle_payloads(checkout) == payloads
+    manuscript = checkout / "paper/main.tex"
+    original = manuscript.read_bytes()
+    manuscript.write_bytes(original + b"% changed")
+    with pytest.raises(ValueError, match="inventory mismatch"):
+        bmod.prepare_bundle_payloads(checkout)
+    manuscript.write_bytes(original)
+    extra = checkout / "tests/extra.py"
+    extra.write_text("# additional input", encoding="utf-8")
+    with pytest.raises(ValueError, match="inventory mismatch"):
+        bmod.prepare_bundle_payloads(checkout)
+    extra.unlink()
+    with pytest.raises(ValueError, match="cannot be disabled"):
+        bmod.prepare_bundle_payloads(checkout, require_git=False)
+    assert bmod.audit_payloads_anonymity({"example": b"10.5281/" + b"zenodo.123"})
     subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
     subprocess.run(["git", "add", "-f", "."], cwd=checkout, check=True)
     assert bmod.prepare_bundle_payloads(checkout) == payloads
@@ -377,3 +402,27 @@ def test_verify_submission_pdfs_negative_controls(tmp_path: Path) -> None:
             require_blg=False,
             enforce_anonymous=True,
         )
+
+@pytest.mark.parametrize("location", ["metadata", "link", "attachment"])
+def test_anonymous_pdf_rejects_hidden_identifiers(tmp_path: Path, location: str) -> None:
+    import importlib.util
+
+    pymupdf = pytest.importorskip("pymupdf")
+    spec = importlib.util.spec_from_file_location("audit_pdf", REPO_ROOT / "scripts/verify_submission_pdfs.py")
+    assert spec and spec.loader
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    url = "https://doi.org/10.5281/" + "zenodo.123"
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        page.insert_text((72, 72), "Review copy")
+        if location == "metadata":
+            doc.set_metadata({"subject": url})
+        elif location == "link":
+            page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 60, 120, 78), "uri": url})
+        else:
+            doc.embfile_add("source.txt", url.encode())
+        doc.save(tmp_path / "review.pdf")
+    (tmp_path / "review.log").write_text("clean", encoding="utf-8")
+    with pytest.raises(AssertionError, match="deanonymizing"):
+        audit.check_pdf_artifact(tmp_path, "review", kind="summary", enforce_anonymous=True, require_blg=False)

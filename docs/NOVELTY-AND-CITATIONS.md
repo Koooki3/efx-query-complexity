@@ -8,8 +8,11 @@ This document summarizes the theorem-level comparison against the closest prior 
 
 ### 1.1 Welfare Guarantee (`3-witness EF1 ⇒ 10/17-MMS`) vs Qin (2026) and Yamagata & Sumita (2026)
 - **Yamagata & Sumita (`arXiv:2608.16109`)** introduced certified $k$-witness $\mathrm{EF1}$, proved $\frac{n}{2n-1}$-TPS ($\ge \frac{1}{2}$-MMS, building on Babaioff, Ezra, & Feige, WINE 2022) for $k = 2$ and $\frac{4}{7}$-MMS for $k = 3$ under general additive valuations, and constructed Example 7.2 ($n = 6h + 1$, $m = 21h + 1$, certified $3$-witness $\mathrm{EF1}$ with ratio $(30h + 7)/(51h + 7) \to 10/17$).
+- **Chen et al. (2013)** developed the machine-covering weight argument that Qin adapted to fair division. The contribution here is the four-piece weight and discount bound under the weaker witness condition.
 - **Qin (`arXiv:2608.30267`)** proved that $\frac{10}{17}$ is the exact uniform $\mathrm{MMS}$ guarantee of both $\mathrm{EFX}$ and $\mathrm{PMMS}$ under additive valuations, using a continuous **three-piece** weight function that relies on the $\mathrm{EFX}_0$ residual inequality holding for every positive good in an envied bundle (forcing $v(g) \ge d$ for all positive goods $g\in B$ and $3d \le c$ when $B$ has at least four positive goods).
 - **Our Theorem 3.1** bridges both works and resolves the structural obstacle where Qin's three-piece weight breaks down: under $3$-witness $\mathrm{EF1}$, an envied bundle of size $\ge 4$ may contain arbitrarily many tiny non-witness goods receiving zero discount, and only $2d \le c$ holds. By designing a continuous **four-piece non-concave** homogeneous weight $W_{36}$ (knots at $1/5, 1/2, 7/10$, slope jump from $20$ back to $30$ at $1/2$) satisfying the three-witness discount inequality $W_{36}(c, x) + 10d \le 30x + 2c$, three witnesses alone supply discount $\ge 30d - 6c$ to cap every foreign bundle at $36c$. Hence under general heterogeneous nonnegative additive valuations, every given $3$-witness $\mathrm{EF1}$ allocation guarantees $\frac{10}{17}$-MMS to every agent, pinning down the uniform $\mathrm{MMS}$ guarantee of $k$-witness $\mathrm{EF1}$ at exactly $\frac{10}{17}$ for every $k \ge 3$.
+
+The four-bundle argument in Section 3 rules out concave weights under the stated local cap and floor requirements. It gives no uniqueness claim for the four-piece function.
 
 ### 1.2 Query Upper Bounds vs `ProtectedScalingSendMaxToMin` (`arXiv:2608.16109` §5)
 - In `arXiv:2608.16109` (§5, p. 16), `ProtectedScalingSendMaxToMin` protects any pre-specified subset $W_0 \subseteq M$ and transfers $T \subseteq X \setminus W_0$ to a minimum bundle $Y$ only when $v(X \setminus T) \ge v(Y)$; under additive valuations this keeps the active maximum non-increasing and computes certified $1$-witness $\mathrm{EF1}$ in $O(n \log n \log(2 + m/n))$ comparisons, while leaving constant-$n$ $2$-witness $\mathrm{EF1}$ in $o(m)$ comparisons open inside the identical additive valuations discussion (§7.1, p. 30).
@@ -23,7 +26,7 @@ This document summarizes the theorem-level comparison against the closest prior 
 
 ---
 
-## 2. Core Literature Reference Table (24 Verified Entries in `paper/references.bib`)
+## 2. Core Literature Reference Table (25 Entries in `paper/references.bib`)
 
 | arXiv / DOI | Authors & Venue | Title | Model & Scope vs This Work |
 |---|---|---|---|
@@ -47,6 +50,7 @@ This document summarizes the theorem-level comparison against the closest prior 
 | `2602.08714` | Filos-Ratsikas, Kalantzis, & Voudouris (2026 preprint) | *Approximate-EFX Allocations with Ordinal and Limited Cardinal Information* | Free item rankings plus $k$ singleton value queries for approximate $\mathrm{EFX}$; distinct oracle model. |
 | `2608.08590` | Alkassar, Fouz, & Mehlhorn (2026 preprint) | *Complete EFX Allocations Exist for Four Additive Agents and Up to Nine Goods* | Offline $\mathrm{EFX}_0$ existence for four heterogeneous additive agents and $m \le 9$. |
 | `2608.16109` | Yamagata & Sumita (2026 preprint) | *Witness-Certified Fair Division with Comparison Queries* | Defines certified $k$-witness $\mathrm{EF1}$; proves $\frac{n}{2n-1}$-TPS ($k=2$) and $\frac{4}{7}$-MMS ($k=3$) with $\frac{10}{17}$ Ex. 7.2; solves $k=1$ in $O(n\log n\log(2+m/n))$; poses $k=2$ open problem (§7.1). |
+| 10.1016/j.tcs.2013.02.033 | Chen, Epstein, Kleiman & van Stee (2013) | *Maximizing the Minimum Load: The Cost of Selfishness* | Machine-covering origin of the weight method. |
 | `2608.30267` | Qin (2026 preprint) | *Tight Maximin Share Guarantees of EFX and PMMS* | Proves exact $\frac{10}{17}$-MMS for $\mathrm{EFX}$ and $\mathrm{PMMS}$ via a 3-piece weight; Theorem 3.1 achieves the same tight constant with only $3$ witnesses via non-concave $W_{36}$. |
 | `2609.08687` | Lin, Liu, Tao, & Zhou (2026 preprint) | *Comparison-Based Fair Division of Indivisible Chores* | Comparison queries for chores (cost minimization, $k=1$). |
 | `2611.04753` | Lin, Liu, Tao, & Zhou (2026 preprint) | *Logarithmic Comparison-Query Complexity for EF1 Allocations* | Heterogeneous additive uncertified $\mathrm{EF1}$ ($k=1$) in $O(n^8 \log m)$ comparison queries; does not study $k \ge 2$ witnesses. |

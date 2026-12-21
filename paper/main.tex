@@ -38,8 +38,8 @@
 Query Complexity under Identical Additive Valuations}
 \author{Zihao Wang\\
 \small Independent Researcher\\
-\small \texttt{ZIHAO030@e.ntu.edu.sg}}
-\date{December 2026}
+\small \texttt{koooki3ovo@gmail.com}}
+\date{\small December 2026 \quad \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}\\\small \href{https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.1}{GitHub revision v1.0.1} \quad \href{https://doi.org/10.5281/zenodo.25496009}{Archived preprint v1.0.0}}
 
 \setlength{\emergencystretch}{3em}
 \hypersetup{hidelinks}
@@ -56,7 +56,7 @@ Second, for $n \ge 2$ agents sharing an unknown nonnegative additive valuation a
 All our upper bounds withstand arbitrary history-dependent (non-consistent) tie-breaking, whereas all matching lower bounds already hold under stateless standard $\le$ ties, showing that adversarial ties incur zero asymptotic query overhead.
 At $k = 2$, this resolves the open question of~\citet[Section~7.1]{yamagata2026witness} for identical additive valuations in $O(\log m)$ comparisons; at $k = 3$, it delivers certified $3$-witness $\EFone$ and the $\EFX$-optimal $\frac{10}{17}\text{-}\MMS$ guarantee simultaneously in $O(n^2 \log n\,(1 + \lgp m))$ comparisons.
 For varying parameters with $3 \le k \le m$, we establish a tight $\Theta(n + (m - n)\log n)$ bound in the sparse regime $n < m < 2n$, a unified lower bound of $\frac{1}{9}\,t \log_2(nm/t)$ comparisons ($t = \min(nk, m)$) for $m \ge 2n$ matching sorting at $\Theta_\alpha(m \log m)$ when $n = \floor{m^\alpha}$ ($0 < \alpha < 1$) and $k \ge \ceil{m/n}$, and exact unsorted and pre-sorted universal $\EFX$ menu sizes.
-Forty-eight non-asymptotic theorems and executable algorithms (universally quantified over all $n, m, k \in \N$, covering every multi-agent algorithm and decision-tree inequality) are formalized in Lean~4.35 with zero external dependencies, while the general-$n$ pre-sorted upper bound and asymptotic corollaries are proved on paper.
+We audit 48 Lean declarations across 12 modules, including the non-strict partition inequality, finite query bounds and correctness of the unsorted algorithms. Section~\ref{sec:lean} specifies the remaining paper proofs.
 \end{abstract}
 
 \section{Introduction}
@@ -76,6 +76,9 @@ Within the identical additive valuation setting, this gap between $O(m \log m)$ 
 \begin{quote}
 \emph{For constant $n$, can a certified $2$-witness $\EFone$ allocation be computed using $o(m)$ comparison queries?}
 \end{quote}
+
+The distinction matters even for a single divider. An agent can construct $n$ bundles each worth at least $\frac{10}{17}$ of her own $\MMS$ by running the common-valuation algorithm on $n$ copies of her preferences. Other agents may all prefer the same bundle. Their simultaneous assignment needs a separate argument. With two agents, cut-and-choose suffices (Theorem~\ref{thm:d}).
+For fixed $n$, three witnesses attain the uniform welfare guarantee of $\EFX$ in logarithmically many comparisons, while exact $\EFX$ still has a linear lower bound and an $O(m\log m)$ upper bound. The gap for exact $\EFX$ remains open.
 
 \subsection{Main Results}
 \label{sec:main-results}
@@ -102,7 +105,7 @@ For the sparse regime $n < m < 2n$ ($3 \le k \le m$), an all-ones perturbation b
 We also determine the exact $\EFX$ witness threshold $k_* = m - n + 1$ for $m > n$ (Proposition~\ref{prop:efx0-threshold}), prove a query symmetric-difference lower bound showing that sublinear algorithms must compare large subsets (Proposition~\ref{prop:query-size}), and characterize unsorted ($S(m, n)$) and pre-sorted ($\sum_{s=1}^n S(m-n, s)$) universal $\EFX$ menus alongside a single-output coverage barrier (Section~\ref{sec:menu-and-barrier}).
 
 \paragraph{4. Mechanized verification (Section~\ref{sec:lean}).}
-Forty-eight non-asymptotic declarations across 12 zero-dependency Lean~4.35 modules (universally quantified over all $n, m, k \in \N$) formalize Theorem~\ref{thm:mms-10-17}, Propositions~\ref{prop:efx0-threshold} and~\ref{prop:query-size}, every multi-agent algorithm in this paper (Lock-and-Evict linear/sorted, two-agent bracket-crossing/cut-and-choose, general Sort+LPT, and sparse selection--LPT, all with answer-history replay determinism), the pre-sorted menu bijection, and every non-asymptotic decision-tree inequality, using standard axioms only; only the general-$n$ pre-sorted upper bound, the coverage barrier, and asymptotic corollaries are proved on paper.
+The Lean formalization covers the non-strict partition bound of Theorem~\ref{thm:mms-10-17}, Propositions~\ref{prop:efx0-threshold} and~\ref{prop:query-size}, the algorithms of Sections~\ref{sec:upper} and~\ref{sec:lower}, the pre-sorted menu bijection and finite decision-tree inequalities. Section~\ref{sec:lean} details the scope of the 48 audited declarations.
 
 \begin{table}[t]
 \centering
@@ -133,7 +136,7 @@ Fixed $n \ge 2$, $k = \Theta(m)$ (incl.\ $k = m$) & $\Omega_n(m)$ to $O(m \log m
 
 \paragraph{Related work.}
 Fair allocation of indivisible goods has developed rich hierarchies connecting envy relaxations ($\EFone$~\citep{lipton2004approximately,budish2011combinatorial}, $\EFX$~\citep{caragiannis2019unreasonable,plaut2020almost}) and share guarantees ($\MMS$~\citep{budish2011combinatorial,kurokawa2018fair,ghodsi2018fair,akrami2024breaking}, $\mathrm{PMMS}$~\citep{caragiannis2019unreasonable}, and $\mathrm{TPS}$~\citep{babaioff2022bobw}; see~\citet{amanatidis2023fair}).
-\citet{amanatidis2018comparing} established $\EFX \implies \frac{4}{7}\text{-}\MMS$, and \citet{qin2026tight} recently pinned down the exact uniform $\MMS$ guarantee of $\EFX$ and $\mathrm{PMMS}$ at $\frac{10}{17}$.
+\citet{amanatidis2018comparing} established $\EFX \implies \frac{4}{7}\text{-}\MMS$, and \citet{qin2026tight} recently pinned down the exact uniform $\MMS$ guarantee of $\EFX$ and $\mathrm{PMMS}$ at $\frac{10}{17}$. Qin's weight argument draws on the analysis of selfish machine covering by \citet{chen2013maximizing}.
 On the query axis, \citet{yamagata2026witness} defined certified $k$-witness $\EFone$, proved $\frac{n}{2n-1}\text{-}\mathrm{TPS}$ for $k = 2$ and $\frac{4}{7}\text{-}\MMS$ for $k = 3$ with a $\frac{10}{17}$ upper-bound construction (Example~7.2), solved certified $1$-witness $\EFone$ in $O(n \log n \log(2 + m/n))$ comparisons, and posed the constant-$n$ $2$-witness question (Section~7.1).
 Their routine \texttt{ProtectedScalingSendMaxToMin} (Section~5) protects a fixed subset $W_0 \subseteq M$ (possibly multiple items per bundle) and transfers $T \subseteq X \setminus W_0$ to a minimum bundle $Y$ only when $v(X \setminus T) \ge v(Y)$; under additive valuations this already keeps the maximum bundle value non-increasing, but a single pass certifies only one witness per nonempty bundle.
 Our Lock-and-Evict loop iterates protected tail-halving with dynamic locking, maximum-bundle eviction, and bracket contraction to certify arbitrary $k$, while Theorem~\ref{thm:mms-10-17} matches~\citet{qin2026tight}'s $\frac{10}{17}$ constant with only three witnesses.
@@ -141,11 +144,13 @@ For Sort+LPT under identical additive valuations, offline $\EFX$ correctness dat
 Further related work studies $k = 1$ comparison queries for identical goods~\citep{bu2024logarithmic}, chores~\citep{lin2026chores}, and heterogeneous goods~\citep{lin2026ef1}; value-query $\EFone$/$\EFX$ bounds~\citep{oh2021fairly,dupre2026computing}; rankings plus limited value queries for approximate $\EFX$~\citep{filos2026approximate}; and low-communication protocols~\citep{plaut2019communication,feige2025low} (see Appendix~\ref{app:literature}).
 
 \paragraph{Scope and limitations.}
-Three boundaries frame our contribution.
-First, Theorem~\ref{thm:mms-10-17} is a pointwise implication for any focal agent $i$ under arbitrary \emph{heterogeneous} additive valuations (requiring only an existential $3$-witness set $W_{i,j}$ per foreign bundle, and thus unconditionally realized under identical valuations for any $n$, under heterogeneous valuations for $n \le 3$ via~\citet{chaudhury2024efx}, and for $n = 2$ cut-and-choose; offline existence of $k$-witness $\EFone$ for $k \ge 2$ and $n \ge 4$ heterogeneous agents remains open alongside $\EFX$), and all lower bounds transfer directly to heterogeneous agents.
+
+Theorem~\ref{thm:mms-10-17} is a pointwise implication for any focal agent $i$ under arbitrary \emph{heterogeneous} additive valuations (requiring only an existential $3$-witness set $W_{i,j}$ per foreign bundle, and thus unconditionally realized under identical valuations for any $n$, under heterogeneous valuations for $n \le 3$ via~\citet{chaudhury2024efx}, and for $n = 2$ cut-and-choose; offline existence of $k$-witness $\EFone$ for $k \ge 2$ and $n \ge 4$ heterogeneous agents remains open alongside $\EFX$), and all lower bounds transfer directly to heterogeneous agents.
 In contrast, our multi-agent comparison algorithms (outside two-agent cut-and-choose in Theorem~\ref{thm:d}) assume \emph{identical} valuations: with $n \ge 3$ heterogeneous agents, disagreement on extremal bundles and witness survival prevents a single shared value bracket $[\mathrm{lo}, \mathrm{hi}]$.
-Second, subset comparisons may involve $\Theta(m)$-sized bundles; Proposition~\ref{prop:query-size} proves that bounding query sizes by $b$ forces at least $(m - n)/(2b)$ queries even for uncertified $\EFone$.
-Third, we analyze deterministic worst-case query complexity; randomized complexity remains open.
+\paragraph{What a comparison measures.}
+A service that reports which of two batches has greater total additive load provides one bit per comparison. The number of bits does not measure the work of forming or processing the batches. Subset comparisons may involve $\Theta(m)$-sized bundles; Proposition~\ref{prop:query-size} proves that bounding query sizes by $b$ forces at least $(m - n)/(2b)$ queries even for uncertified $\EFone$.
+On the all-zero path with $q>0$ comparisons, at least one symmetric difference has size $\ge (m-n)/q$. Thus fixed-$n$ logarithmic query counts require some comparison involving $\Omega(m/\log m)$ distinct goods.
+When two totals coincide, either weak ordering is truthful. No consistent ordering of tied bundles is needed. Strict comparisons must always be correct, even for arbitrarily small gaps. We do not model noisy comparisons. The no-overhead conclusion concerns only regimes with matching bounds. Randomized complexity remains open.
 
 \section{Model and Preliminaries}
 \label{sec:model}
@@ -212,10 +217,20 @@ Removing any good in $\Tail_k(A_0)$ leaves $3k - 2 \le v(A_i)$, so certified $k$
 \label{sec:welfare}
 
 We first resolve the worst-case $\MMS$ welfare guarantee of $3$-witness $\EFone$ under \emph{general heterogeneous} nonnegative additive valuations.
-\citet[Section~3]{qin2026tight} proved $\frac{10}{17}\text{-}\MMS$ for $\EFX$ and $\mathrm{PMMS}$ using a continuous three-piece weight function, concave on $[0,1/2]$ and convex on $[1/2,2/3]$.
+\citet{chen2013maximizing} introduced a weight argument for machine covering. Adapting it to fair division, \citet[Section~3]{qin2026tight} proved $\frac{10}{17}\text{-}\MMS$ for $\EFX$ and $\mathrm{PMMS}$ using a continuous three-piece weight function, concave on $[0,1/2]$ and convex on $[1/2,2/3]$.
 The local argument uses $v(g)\ge d:=v(B)-c$ for each positive good in an envied bundle $B$, where $c=v_i(A_i)$. With at least four positive goods this implies $3d\le c$.
 Three witnesses yield only $2d\le c$, and non-witness goods may be arbitrarily small.
 For example, take $c=1$ and let $B$ contain three goods worth $1/3$ each and four worth $1/12$ each. Removing any one of the three larger goods leaves value $1$, yet Qin's weight $w(x)=x/(1+x)$ on $[0,1/2]$ gives total weight $3/4+4/13=55/52>1$, exceeding the unit budget.
+\paragraph{Why the weight bends upward.}
+Normalize $c=1$. Consider any additive item weight $w$ on $[0,1]$ that caps every admissible foreign bundle at one and assigns at least one to every benchmark bundle of value at least $17/10$.
+The admissible bundles $(1,1)$ and $(1/2,1/2,1/2)$ force $w(1)\le 1/2$ and $w(1/2)\le 1/3$.
+The benchmark bundles $(1,7/10)$ and $(1,1/2,1/5)$ then force $w(7/10)\ge 1/2$ and $w(1/5)\ge 1/6$.
+Concavity would imply
+\[
+ w(1/2)\ge \tfrac25 w(1/5)+\tfrac35 w(7/10)\ge \tfrac{11}{30}>\tfrac13.
+\]
+Thus this certificate requires a non-concave weight. These tests do not imply uniqueness or exclude other proof methods. Our normalized weight $W_{36}(1,x)/36$ meets all four bundle constraints with equality.
+
 After removing foreign singletons so every surviving good satisfies $v(g) \le c := v_i(A_i)$, we resolve both obstacles via a four-piece homogeneous weight $W_{36}(c, x)$ (non-concave at the knot $x = c/2$, Figure~\ref{fig:w36}): bundles of size at most $2$ weigh at most $36c$, while on any larger foreign bundle with excess $d > c/5$, a single discount inequality $W_{36}(c, x) + 10d \le 30x + 2c$ (valid across all $2d \le c$ and $x \ge d$) lets just three witnesses supply total discount $\ge 30d - 6c$, capping $W_{36}(B)$ at $36c$ regardless of non-witness goods.
 Meanwhile, every benchmark bundle worth at least $\frac{17}{10} c$ weighs at least $36c$, contradicting $W_{36}(A_i) \le 30c < 36c$.
 
@@ -844,7 +859,7 @@ Appendix~\ref{app:theorem-c} proves Theorem~\ref{thm:c}; \texttt{EFXQuery.Theore
 
 \begin{proposition}[Fixed-Output Maximum-Coverage Barrier]
 \label{prop:counting-barrier}
-For fixed $n \ge 2$ and $1 \le k \le m$, any lower bound based solely on the maximum probability mass covered by one output cannot exceed $m \log_2(2n) = O_n(m)$ for certified witnesses or $m \log_2 n$ (sharpened to $\log_2 S(m, n)$ for nonempty unlabeled partitions) for existential witnesses.
+For fixed $n \ge 2$ and $1 \le k \le m$, any lower bound based solely on the maximum probability mass covered by one output cannot exceed $m \log_2(2n) = O_n(m)$ for certified witnesses or $m \log_2 n$ (sharpened to $\log_2 S(m, n)$ for nonempty unlabeled partitions when $m \ge n$) for existential witnesses.
 \end{proposition}
 
 \begin{proof}
@@ -854,15 +869,14 @@ Because $\EFX$ always exists, these classes cover the instance space, so under a
 
 \section{Mechanized Verification in Lean~4.35}
 \label{sec:lean}
-
-We formalize and audit 48 non-asymptotic declarations---universally quantified over all symbolic $n, m, k \in \N$, not bounded case checks---across a self-contained, zero-dependency, 12-module Lean~4.35.0-rc2 library (\texttt{EFXQuery}; Appendix~\ref{app:lean-inventory}), compiled with zero \texttt{sorryAx} and depending solely on Lean's standard axioms (\texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice} where non-constructive reasoning is used).
-The complete, anonymized Lean~4.35 library and self-contained Python test suite are provided in the supplementary artifact and reproduce offline via \texttt{lake build}, \texttt{python scripts/audit\_lean\_axioms.py}, and \texttt{pytest}.
+We audit 48 declarations in 12 Lean~4.35.0-rc2 modules (\texttt{EFXQuery}, Appendix~\ref{app:lean-inventory}). The proofs use only standard Lean axioms and zero \texttt{sorryAx}. The library has no external package dependencies.
+With the toolchain and test dependencies installed, run \texttt{lake build} in \texttt{lean/}, then \texttt{python scripts/audit\_lean\_axioms.py} and \texttt{pytest} at the repository root.
 Polymorphic over \texttt{OrderedAddVal}, the library verifies:
-(i)~Theorem~\ref{thm:mms-10-17} (general heterogeneous $3$-witness $\frac{10}{17}\text{-}\MMS$), Proposition~\ref{prop:efx0-threshold} (exact threshold $k_* = m - n + 1$), and Proposition~\ref{prop:query-size} (query symmetric-difference bound) in \texttt{EFXQuery.WelfareMMS};
-(ii)~every multi-agent algorithm in this paper---Lock-and-Evict linear and sorted, two-agent bracket-crossing and cut-and-choose, general adversarial-tie-safe Sort+LPT (\texttt{EFXQuery.SortLPT}), and sparse selection--LPT---including exact non-asymptotic query counts and answer-history replay determinism against stateful oracles;
+(i)~the non-strict partition bound of Theorem~\ref{thm:mms-10-17} (general heterogeneous $3$-witness $\frac{10}{17}\text{-}\MMS$), Proposition~\ref{prop:efx0-threshold} (exact threshold $k_* = m - n + 1$), and Proposition~\ref{prop:query-size} (query symmetric-difference bound) in \texttt{EFXQuery.WelfareMMS};
+(ii)~the following algorithms---Lock-and-Evict linear and sorted, two-agent bracket-crossing and cut-and-choose, general adversarial-tie-safe Sort+LPT (\texttt{EFXQuery.SortLPT}), and sparse selection--LPT---including explicit finite query upper bounds and answer-history replay determinism against stateful oracles;
 (iii)~the pre-sorted menu bijection and exact $n = 2$ bounds; and
 (iv)~every non-asymptotic decision-tree lower-bound inequality, including $(nm)^t \le t^t \cdot 2^{9d}$.
-Only the general-$n$ pre-sorted upper bound, the single-output coverage barrier, and asymptotic corollaries remain paper proofs.
+Paper proofs establish the concavity obstruction, strictness for positive own value, asymptotic tightness, the real-valued transfer below, the general-$n$ pre-sorted upper bound, the single-output coverage barrier and asymptotic corollaries.
 
 \paragraph{Transfer to real valuations.}
 Lean instantiates \texttt{OrderedAddVal} on $\Z$ and exact $\Q$ (\texttt{QVal}).
@@ -880,7 +894,7 @@ Approximating the coordinates of $v$ in this basis by rationals yields $\tilde{v
   \item \textbf{Heterogeneous valuations ($n \ge 3$).} Can certified $2$- or $3$-witness $\EFone$ be computed in $o(m)$ comparisons for fixed $n \ge 3$ heterogeneous additive agents without a shared value bracket? By Theorem~\ref{thm:mms-10-17}, an $o(m)$ algorithm at $k = 3$ would immediately yield sublinear-query $\frac{10}{17}\text{-}\MMS$ for heterogeneous additive agents.
 \end{enumerate}
 
-\paragraph{Use of AI tools.} We directed the research and take full responsibility for all results. OpenAI Codex and Google Gemini assisted with mathematical exploration, proof construction, manuscript drafting and revision, Python implementation, testing, and Lean formalization. AI-generated reviews suggested additional results and proof strategies; these reviews served as internal checks and did not constitute independent peer review.
+\paragraph{Use of AI tools.} We directed the research and take full responsibility for all results. OpenAI Codex and Google Gemini assisted with mathematical exploration, proof construction, manuscript drafting and revision, Python implementation, testing, and Lean formalization. AI-generated reviews, including feedback from Google AI Mode, suggested additional results and proof strategies. They served as internal checks and did not constitute independent peer review.
 
 \appendix
 
@@ -1045,6 +1059,7 @@ Reference & Oracle / Model & Fairness Target & Relation to This Work \\
 \citet{feige2025low} & Communication protocols & $\EFone$, $\MMS$, $\EFX$ & Low-communication fair division protocols; distinct from comparison decision trees \\
 \citet{filos2026approximate} & Free rankings + $k$ singleton value queries & Approximate $\EFX$ & Tight bounds for constant $n, k$; different oracle model \\
 \citet{yamagata2026witness} & Comparison queries, unsorted & Certified $k$-witness $\EFone$ & Defines model; proves $\frac{1}{2}\text{-}\MMS$ ($k = 2$) and $\frac{4}{7}\text{-}\MMS$ ($k = 3$) with $\frac{10}{17}$ Ex.~7.2; solves $k = 1$ in $O(n\log n\log(2+m/n))$; poses $k = 2$ open problem (\S 7.1) \\
+\citet{chen2013maximizing} & Machine covering & Minimum load & Weight argument later adapted to fair division \\
 \citet{qin2026tight} & General additive valuations & $\EFX$, $\mathrm{PMMS} \Rightarrow \MMS$ & Proves exact $\frac{10}{17}\text{-}\MMS$ for $\EFX$ and $\mathrm{PMMS}$; Thm.~\ref{thm:mms-10-17} achieves the same tight constant with only $3$ witnesses \\
 \citet{lin2026chores} & Comparison queries, chores & $\EFone$ / PROP1 for chores & Cost-minimization chores ($k = 1$) \\
 \citet{lin2026ef1} & Comparison queries, heterogeneous goods & $\EFone$ ($k = 1$, uncertified) & $O(n^8 \log m)$ for heterogeneous $k = 1$; no $k \ge 2$ witnesses \\
