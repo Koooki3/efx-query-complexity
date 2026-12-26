@@ -5,7 +5,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B%20(pytest)-3776ab)](pyproject.toml)
 [![License: MIT / CC BY 4.0](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY%204.0-blue)](LICENSE)
 
-**Author**: Zihao Wang (Independent Researcher, `koooki3ovo@gmail.com`)
+**Author**: Zihao Wang (Independent Researcher, `koooki3ovo@gmail.com`, ORCID: [0009-0005-2314-5629](https://orcid.org/0009-0005-2314-5629))
 **Artifact Contents**: Standalone preprint LaTeX source (`paper/main.tex`), two-page technical summary (`paper/summary.tex`), verified bibliography (`paper/references.bib`, 25 entries), zero-dependency Lean 4.35 formalization (12 modules, 48 axiom-audited non-asymptotic declarations), valuation-isolated Python reference implementations and exhaustive verifiers, and double-blind review tooling.
 
 ---
@@ -19,7 +19,7 @@ We study the welfare guarantee and deterministic binary subset-comparison query 
 3. **Matching Certified & Existential Complexity Across Parameter Regimes (and Tie Models)**: All upper bounds resist stateful adversarial ties, while all matching lower bounds already hold under stateless standard $\le$ ties. Certification and tie-robustness incur zero asymptotic overhead across every regime we close (fixed-$n$ sublinear $k$, sparse $n < m < 2n$, and polynomial $n = \lfloor m^\alpha \rfloor$). We also establish the exact $\mathrm{EFX}_0$ witness threshold $k_* = m - n + 1$, a query symmetric-difference size lower bound ($\sum |X_\ell \triangle Y_\ell| \ge m - n$), an explicit $1/9$ unified joint lower bound for $m \ge 2n$, and exact unsorted ($S(m, n)$) and pre-sorted ($\sum_{s=1}^n S(m - n, s)$) universal $\mathrm{EFX}_0$ menu sizes (advice complexity).
 4. **Zero-Dependency Lean 4.35 Verification**: 48 non-asymptotic algorithmic, welfare, structural, and decision-tree declarations (universally quantified over all $n, m, k \in \mathbb{N}$) across 12 modules—including general Sort+LPT—compile offline with zero external dependencies, zero `sorryAx`, and standard Lean axioms only.
 
-Version 1.0.1 adds a four-bundle obstruction to concave weights within the local certificate framework, traces the method to Chen et al. (2013) via Qin, and distinguishes exact ties from comparison errors. The main guarantees are unchanged. The archived DOI identifies v1.0.0 only.
+Version 1.0.1 added a four-bundle obstruction to concave weights within the local certificate framework, traced the method to Chen et al. (2013) via Qin, and distinguished exact ties from comparison errors. Version 1.0.2 refreshes the manuscript presentation with precompiled deterministic vector figures (`paper/figures/`, `scripts/generate_figures.py`, `paper/ai4math_visual.sty`), an explicit rational-to-real transfer bridge in `paper/summary.tex`, and strengthened PDF/anonymity auditing in `scripts/build_anonymous_bundle.py`. All main guarantees and the 48 axiom-audited Lean 4.35 declarations are unchanged. The archived Zenodo DOI identifies v1.0.0 only.
 
 The Lean audit covers the weak per-partition welfare inequality. The concavity obstruction, strictness, tightness, transfer to real values, the general pre-sorted upper bound, the coverage barrier and asymptotic deductions use paper proofs. The Python implementation is tested separately.
 
@@ -48,7 +48,10 @@ See [docs/THEOREMS-AND-EVIDENCE.md](docs/THEOREMS-AND-EVIDENCE.md) for the full 
 ├── paper/
 │   ├── main.tex                  # Standalone general preprint (arXiv-compatible, single-column)
 │   ├── summary.tex               # Two-page anonymous technical summary
-│   └── references.bib            # Verified BibTeX bibliography (25 entries, 0 warnings)
+│   ├── references.bib            # Verified BibTeX bibliography (25 entries, 0 warnings)
+│   ├── ai4math_visual.sty        # Pure-ASCII vector styling package
+│   ├── figures/                  # Precompiled deterministic vector PDFs (Fig. 1 & Fig. 2)
+│   └── figures_src/              # Standalone TikZ source for Fig. 2
 ├── lean/
 │   ├── lean-toolchain            # Pinned Lean v4.35.0-rc2 (zero Mathlib / network dependencies)
 │   ├── lakefile.toml             # Lake package manifest (`EFXQuery`)
@@ -64,7 +67,8 @@ See [docs/THEOREMS-AND-EVIDENCE.md](docs/THEOREMS-AND-EVIDENCE.md) for the full 
 │   ├── audit_lean_axioms.py      # Reproducible Lean axiom & symbol-set checker
 │   ├── build_ec_submission.py    # Derives anonymized ACM `acmart` wrapper from `paper/main.tex`
 │   ├── build_anonymous_bundle.py # Builds anonymity-checked `.zip` artifact for double-blind review
-│   └── verify_submission_pdfs.py # Compiled PDF page-cap, log, BibTeX, and anonymity verifier
+│   ├── verify_submission_pdfs.py # Compiled PDF page-cap, log, BibTeX, and anonymity verifier
+│   └── generate_figures.py       # Standalone deterministic vector figure generator
 ├── docs/
 │   ├── THEOREMS-AND-EVIDENCE.md  # Theorem-to-Lean-to-test matrix and formalization boundaries
 │   ├── NOVELTY-AND-CITATIONS.md  # Theorem-level comparison against prior work
@@ -126,15 +130,15 @@ BUNDLE.sha256 covers only the anonymous builder inputs, normalizing CRLF to LF. 
 
 ## Citation
 
-Cite the [revised paper](https://github.com/Koooki3/efx-query-complexity/releases/download/v1.0.1/main.pdf) for the paper and the [v1.0.1 release](https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.1) for the software. The earlier [v1.0.0 preprint](https://doi.org/10.5281/zenodo.25496009) remains available. See [`CITATION.cff`](CITATION.cff), or use the BibTeX entry below:
+Cite the [revised paper](https://github.com/Koooki3/efx-query-complexity/releases/download/v1.0.2/main.pdf) for the paper and the [v1.0.2 release](https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.2) for the software. The earlier [v1.0.0 preprint](https://doi.org/10.5281/zenodo.25496009) remains available. See [`CITATION.cff`](CITATION.cff), or use the BibTeX entry below:
 
 ```bibtex
 @misc{wang2026threewitnesses,
   author       = {Wang, Zihao},
   title        = {{Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations}},
   year         = {2026},
-  url          = {https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.1},
-  howpublished = {GitHub revision, version 1.0.1}
+  url          = {https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.2},
+  howpublished = {GitHub revision, version 1.0.2}
 }
 ```
 

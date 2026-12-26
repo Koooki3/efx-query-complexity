@@ -1,0 +1,55 @@
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\pdftrailerid{}
+\pdfinfo{/Creator()/Producer()/Title()/Author()/Subject()/Keywords()}
+\documentclass[11pt,tikz,border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[theme=tcs]{ai4math_visual}
+
+\definecolor{tcsSlate}{HTML}{64748B}
+\definecolor{tcsNeutralTint}{HTML}{F1F5F9}
+\definecolor{tcsSoftWarn}{HTML}{FBF2EC}
+
+\begin{document}
+\begin{tikzpicture}[>=Stealth, font=\small, x=1.08cm, y=1.0cm]
+  % Value axis
+  \draw[->, ai4Ink, line width=0.85pt] (0, 0.36) -- (11.55, 0.36) node[right] {$v(B)$};
+  \draw[ai4Ink, line width=0.8pt] (0.90, 0.24) -- (0.90, 0.48) node[below=4pt] {$\mathrm{lo}$};
+  \draw[ai4Blue, line width=0.95pt] (2.45, 0.24) -- (2.45, 0.48) node[below=4pt, text=ai4Blue] {$\mathrm{lo}'$};
+  \draw[ai4Blue, line width=0.95pt] (5.95, 0.24) -- (5.95, 0.48) node[below=4pt, text=ai4Blue] {$\mathrm{hi}'$};
+  \draw[ai4Ink, line width=0.8pt] (7.45, 0.24) -- (7.45, 0.48) node[below=4pt] {$\mathrm{hi}$};
+
+  % Old bracket guides and width span
+  \draw[dashed, tcsSlate, line width=0.7pt] (0.90, 0.54) -- (0.90, 2.20);
+  \draw[dashed, tcsSlate, line width=0.7pt] (7.45, 0.54) -- (7.45, 2.20);
+  \draw[<->, tcsSlate, line width=0.8pt] (0.90, 2.06) -- (7.45, 2.06)
+    node[midway, fill=white, inner sep=2.2pt, text=tcsSlate] {old bracket width $\mathrm{hi} - \mathrm{lo}$};
+
+  % Contracting active bracket [lo', hi']
+  \fill[ai4RowTint] (2.45, 0.54) rectangle (5.95, 1.70);
+  \draw[ai4Blue, line width=1.15pt] (2.45, 0.54) -- (2.45, 1.70);
+  \draw[ai4Blue, line width=1.15pt] (5.95, 0.54) -- (5.95, 1.70);
+  \draw[<->, ai4Blue, line width=0.9pt] (2.45, 1.50) -- (5.95, 1.50)
+    node[midway, fill=ai4RowTint, inner sep=1.8pt, text=ai4Blue] {$\mathrm{hi}' - \mathrm{lo}'$};
+  \node[ai4Blue, align=center] at (4.20, 0.96) {\textbf{Active bundles}\\[-1pt]$v(A_i) \in [\mathrm{lo}', \mathrm{hi}']$};
+
+  % Contraction arrows from old to new endpoints
+  \draw[->, ai4Blue, line width=0.85pt] (1.02, 1.12) -- (2.32, 1.12);
+  \draw[->, ai4Blue, line width=0.85pt] (7.33, 1.12) -- (6.08, 1.12);
+
+  % Finished / evicted bundles region (neutral slate, zero green)
+  \fill[tcsNeutralTint] (7.80, 0.54) rectangle (11.15, 1.70);
+  \draw[tcsSlate, line width=1.05pt] (7.80, 0.54) -- (7.80, 1.70);
+  \draw[tcsSlate, line width=1.05pt] (11.15, 0.54) -- (11.15, 1.70);
+  \node[ai4Ink, align=center] at (9.475, 1.12) {\textbf{Evicted / finished}\\[-1pt]$v(B) \ge \mathrm{hi} \ge \mathrm{hi}'$};
+
+  % Top invariant callout box
+  \node[draw=ai4Vermilion, fill=tcsSoftWarn, rounded corners=2pt, inner sep=3.2pt, text=ai4Ink]
+    at (5.90, 2.66)
+    {Every prior locked good $g$: \textcolor{ai4Vermilion}{\textbf{$v(g) \ge \mathrm{hi} - \mathrm{lo} \ge \mathrm{hi}' - \mathrm{lo}'$}}};
+\end{tikzpicture}
+\end{document}

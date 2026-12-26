@@ -46,9 +46,13 @@ BUNDLE_ENTRIES = (
     "paper/main.tex",
     "paper/summary.tex",
     "paper/references.bib",
+    "paper/ai4math_visual.sty",
+    "paper/figures",
     "docs/THEOREMS-AND-EVIDENCE.md",
     "docs/NOVELTY-AND-CITATIONS.md",
 )
+
+ALLOWED_BUNDLE_PDF_RE = re.compile(r"^paper/figures/[A-Za-z0-9_-][A-Za-z0-9._-]*\.pdf$")
 
 ANON_README_SOURCE = "docs/ANONYMOUS-README.md"
 
@@ -141,7 +145,10 @@ def bundle_inventory(root: Path, files: list[Path]) -> str:
     entries = []
     for path in [*files, root / ANON_README_SOURCE]:
         name = path.relative_to(root).as_posix()
-        digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        raw = path.read_bytes()
+        if not name.lower().endswith(".pdf"):
+            raw = raw.replace(b"\r\n", b"\n")
+        digest = hashlib.sha256(raw).hexdigest()
         entries.append(f"{digest}  {name}\n")
     return "".join(sorted(entries))
 
@@ -196,9 +203,56 @@ def prepare_bundle_payloads(
     return dict(sorted(payloads.items()))
 
 
+def _audit_pdf_payload(rel: str, raw: bytes) -> list[str]:
+    """Audit binary PDF bundle member via whitelist, PyMuPDF text/metadata scan, and zero Type-3 check."""
+    violations: list[str] = []
+    if (
+        "\\" in rel
+        or ".." in rel
+        or any(seg.startswith(".") for seg in rel.split("/"))
+        or not ALLOWED_BUNDLE_PDF_RE.fullmatch(rel)
+    ):
+        violations.append(f"{rel}: PDF path outside strict paper/figures/<name>.pdf whitelist")
+        return violations
+    import pymupdf  # type: ignore[import-not-found]
+
+    try:
+        doc = pymupdf.open(stream=raw, filetype="pdf")
+    except Exception as exc:
+        return [f"{rel}: unreadable PDF payload ({exc})"]
+    try:
+        if len(doc) == 0:
+            return [f"{rel}: empty PDF payload"]
+        if doc.embfile_count() > 0:
+            violations.append(f"{rel}: embedded attachments forbidden in anonymous PDF")
+        meta_blob = "\n".join(f"{k}={v or ''}" for k, v in (doc.metadata or {}).items())
+        toc_blob = str(doc.get_toc())
+        chunks: list[str] = [meta_blob, toc_blob]
+        type3_fonts: list[str] = []
+        for idx in range(len(doc)):
+            page = doc[idx]
+            chunks.append(page.get_text("text"))
+            chunks.append(str(page.get_links()))
+            for font in page.get_fonts(full=True):
+                if len(font) > 3 and "type3" in str(font[2]).lower():
+                    type3_fonts.append(str(font[3]))
+        if type3_fonts:
+            violations.append(f"{rel}: bitmap Type-3 fonts detected: {sorted(set(type3_fonts))}")
+        blob = "\n".join(chunks)
+        for label, pattern in FORBIDDEN_ANONYMOUS_PATTERNS:
+            if pattern.search(blob):
+                violations.append(f"{rel}: matched forbidden pattern {label!r}")
+    finally:
+        doc.close()
+    return violations
+
+
 def audit_payloads_anonymity(payloads: dict[str, bytes]) -> list[str]:
     violations: list[str] = []
     for rel, raw in sorted(payloads.items()):
+        if rel.lower().endswith(".pdf"):
+            violations.extend(_audit_pdf_payload(rel, raw))
+            continue
         if raw.startswith(b"\xef\xbb\xbf"):
             violations.append(f"{rel}: UTF-8 BOM detected")
         text = raw.decode("utf-8")

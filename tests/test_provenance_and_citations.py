@@ -160,12 +160,17 @@ def test_tex_structure_labels_refs_and_ec_anonymization() -> None:
             assert "\\setlength{\\emergencystretch}" in clean
             assert "\\hypersetup{hidelinks}" in clean
 
-    # Conference wrapper checks
+    # Conference wrapper checks (ACM TAPS: zero inline tikz, external vector figures + tcs theme)
     assert "ACM-Reference-Format" in ec_text
     assert "\\bibliographystyle{plainnat}" not in ec_text
     assert "\\maketitle\\clearpage" in ec_text
     assert "\\author{Submission 123}" in ec_text
-    assert "\\usepackage{tikz}" in ec_text
+    assert "\\usepackage{tikz}" not in ec_text
+    assert "\\usepackage{tikz}" not in main_text
+    assert "\\usepackage{graphicx}" in ec_text
+    assert "\\usepackage{graphicx}" in main_text
+    assert "\\usepackage[theme=tcs]{ai4math_visual}" in ec_text
+    assert "\\usepackage[theme=tcs]{ai4math_visual}" in main_text
 
     # Anonymized outputs must never leak email or personal affiliation
     email_re = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -309,6 +314,8 @@ def test_anonymous_bundle_collect_and_anonymity_audit(tmp_path: Path) -> None:
     payloads = bmod.prepare_bundle_payloads(REPO_ROOT, require_git=True)
     assert len(payloads) >= 32
     assert "lean/EFXQuery/SortLPT.lean" in payloads
+    assert "paper/figures/fig1_w36_weight.pdf" in payloads
+    assert "paper/figures/fig2_bracket.pdf" in payloads
     assert "README.md" in payloads
     assert "CITATION.cff" not in payloads
     assert "Witness-Certified Fair Allocation — Anonymous Reproduction Artifact" in payloads["README.md"].decode("utf-8")
@@ -320,6 +327,22 @@ def test_anonymous_bundle_collect_and_anonymity_audit(tmp_path: Path) -> None:
     fake_repo = "https://github" + ".com/example/repo"
     leaky = {"paper/main.tex": f"Contact: {fake_email}\n{fake_repo}\n".encode("utf-8")}
     assert len(bmod.audit_payloads_anonymity(leaky)) >= 2, "Anonymity auditor failed to catch identity leak"
+
+    # B-2.5 negative controls: disallowed PDF path traversal / nested dir / leading dot and leaky PDF metadata/text
+    assert bmod.audit_payloads_anonymity({"paper/figures/nested/bad.pdf": b"%PDF-1.4\n"})
+    assert bmod.audit_payloads_anonymity({"paper/figures/../escape.pdf": b"%PDF-1.4\n"})
+    pymupdf = pytest.importorskip("pymupdf")
+    with pymupdf.open() as clean_doc:
+        pg_clean = clean_doc.new_page()
+        pg_clean.insert_text((72, 72), "Clean body text")
+        clean_pdf_bytes = clean_doc.tobytes()
+    assert bmod.audit_payloads_anonymity({"paper/figures/.hidden.pdf": clean_pdf_bytes})
+    with pymupdf.open() as leaky_doc:
+        pg = leaky_doc.new_page()
+        pg.insert_text((72, 72), "Clean body text")
+        leaky_doc.set_metadata({"author": fake_email, "subject": fake_repo})
+        leaky_pdf_bytes = leaky_doc.tobytes()
+    assert bmod.audit_payloads_anonymity({"paper/figures/leak_meta.pdf": leaky_pdf_bytes})
 
     # Negative control 2: untracked stray file inside an allowlisted directory must be rejected
     checkout = tmp_path / "checkout"

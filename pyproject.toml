@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "efx-query"
-version = "1.0.1"
+version = "1.0.2"
 description = "Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations (Manuscript, Lean 4.35 Formalization, and Verification Suite)"
 readme = "README.md"
 requires-python = ">=3.10"

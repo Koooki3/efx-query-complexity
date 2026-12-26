@@ -2,12 +2,14 @@ cff-version: 1.2.0
 title: "Three Witnesses Suffice for the MMS Guarantee of EFX: Query Complexity under Identical Additive Valuations"
 message: "If you use this codebase, Lean 4.35 formalization, or manuscript in your research, please cite it using the metadata below."
 type: software
-version: "1.0.1"
+version: "1.0.2"
+date-released: "2026-12-26"
 authors:
   - family-names: Wang
     given-names: Zihao
     email: koooki3ovo@gmail.com
     affiliation: Independent Researcher
+    orcid: "https://orcid.org/0009-0005-2314-5629"
 repository-code: "https://github.com/Koooki3/efx-query-complexity"
 url: "https://github.com/Koooki3/efx-query-complexity"
 license: MIT
@@ -29,7 +31,8 @@ preferred-citation:
       given-names: Zihao
       email: koooki3ovo@gmail.com
       affiliation: Independent Researcher
+      orcid: "https://orcid.org/0009-0005-2314-5629"
   year: 2026
-  version: "1.0.1"
-  url: "https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.1"
-  notes: "GitHub revision. Archived v1.0.0 DOI 10.5281/zenodo.25496009. Includes a zero-dependency Lean 4.35 formalization (12 modules, 48 axiom-audited non-asymptotic declarations) and self-contained Python verification suite."
+  version: "1.0.2"
+  url: "https://github.com/Koooki3/efx-query-complexity/releases/tag/v1.0.2"
+  notes: "GitHub revision v1.0.2 (visual and exposition polish; main theorems and 48 Lean 4.35 declarations unchanged). Archived v1.0.0 DOI 10.5281/zenodo.25496009."

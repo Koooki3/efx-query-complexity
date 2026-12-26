@@ -25,6 +25,76 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MAIN_TEX = REPO_ROOT / "paper" / "main.tex"
 SUMMARY_TEX = REPO_ROOT / "paper" / "summary.tex"
 REFS_BIB = REPO_ROOT / "paper" / "references.bib"
+VISUAL_STY = REPO_ROOT / "paper" / "ai4math_visual.sty"
+FIGURES_DIR = REPO_ROOT / "paper" / "figures"
+
+ALLOWED_FIGURE_REL_RE = re.compile(r"^figures/[A-Za-z0-9._-]+\.pdf$")
+PDF_ANON_FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("windows_user_path", re.compile(r"[A-Za-z]:[/\\]Users[/\\]", re.IGNORECASE)),
+    ("macos_user_path", re.compile(r"/Users/[A-Za-z0-9._-]+/")),
+    ("unix_home_path", re.compile(r"/home/[A-Za-z0-9._-]+/")),
+    ("preprint_identifier", re.compile(r"10\.5281/zenodo\.|ssrn\.com/", re.IGNORECASE)),
+    ("author_email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
+    ("github_repo_url", re.compile(r"github\.com/[A-Za-z0-9._-]+", re.IGNORECASE)),
+    ("independent_researcher", re.compile(r"\bIndependent\s+Researcher\b", re.IGNORECASE)),
+)
+
+
+def discover_figure_pdfs(figures_dir: Path = FIGURES_DIR) -> dict[str, bytes]:
+    """Discover single-level external vector PDFs matching `^figures/[A-Za-z0-9._-]+\\.pdf$`."""
+    found: dict[str, bytes] = {}
+    if not figures_dir.is_dir():
+        return found
+    for item in sorted(figures_dir.rglob("*")):
+        if item.is_dir():
+            continue
+        rel = f"figures/{item.relative_to(figures_dir).as_posix()}"
+        if (
+            "\\" in rel
+            or ".." in rel
+            or item.name.startswith(".")
+            or not ALLOWED_FIGURE_REL_RE.fullmatch(rel)
+        ):
+            raise ValueError(f"Disallowed or unsafe figure path in paper/figures: {rel!r}")
+        found[rel] = item.read_bytes()
+    return found
+
+
+def audit_figure_pdf_bytes(pdf_bytes: bytes, member_name: str) -> list[str]:
+    """Audit binary figure PDF via PyMuPDF text/metadata/link anonymity scan and zero Type-3 font check."""
+    import pymupdf  # type: ignore[import-not-found]
+
+    violations: list[str] = []
+    try:
+        doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    except Exception as exc:
+        return [f"{member_name}: unreadable PDF ({exc})"]
+    try:
+        if len(doc) == 0:
+            return [f"{member_name}: empty PDF document"]
+        if doc.embfile_count() > 0:
+            violations.append(f"{member_name}: embedded file attachments are forbidden")
+        meta_blob = "\n".join(f"{k}={v or ''}" for k, v in (doc.metadata or {}).items())
+        toc_blob = str(doc.get_toc())
+        text_chunks: list[str] = []
+        link_chunks: list[str] = []
+        type3_fonts: list[str] = []
+        for idx in range(len(doc)):
+            page = doc[idx]
+            text_chunks.append(page.get_text("text"))
+            link_chunks.append(str(page.get_links()))
+            for font in page.get_fonts(full=True):
+                if len(font) > 3 and "type3" in str(font[2]).lower():
+                    type3_fonts.append(str(font[3]))
+        if type3_fonts:
+            violations.append(f"{member_name}: Type-3 bitmap fonts detected: {sorted(set(type3_fonts))}")
+        blob = "\n".join(text_chunks + link_chunks + [meta_blob, toc_blob])
+        for label, pat in PDF_ANON_FORBIDDEN_PATTERNS:
+            if pat.search(blob):
+                violations.append(f"{member_name}: matched forbidden anonymous PDF pattern {label!r}")
+    finally:
+        doc.close()
+    return violations
 
 AUTHOR_BLOCK_RE = re.compile(r"\\author\{(?:[^{}]|\{[^{}]*\})*\}", re.DOTALL)
 DATE_BLOCK_RE = re.compile(r"(?m)^\\date\{[^\r\n]*\}[ \t]*\r?$")
@@ -83,7 +153,10 @@ def build_ec_tex(
         + "\\documentclass[format=acmsmall,review=false]{acmart}\n"
         + f"\\usepackage{{{ec_style}}}\n"
         + "\\usepackage{booktabs}\n"
-        + "\\usepackage{tikz}\n"
+        + "\\usepackage{graphicx}\n"
+        + "\\usepackage[ruled,vlined,linesnumbered]{algorithm2e}\n"
+        + "\\usepackage[theme=tcs]{ai4math_visual}\n"
+        + "\\aiAlgoSetup\n"
         + "\\setcitestyle{authoryear}\n"
         + "\\theoremstyle{remark}\n"
         + "\\AtBeginDocument{\\theoremstyle{remark}\\newtheorem{remark}[theorem]{Remark}}\n"
@@ -124,7 +197,20 @@ def main() -> int:
     if SUMMARY_TEX.is_file():
         shutil.copy2(SUMMARY_TEX, out_dir / "summary.tex")
     shutil.copy2(REFS_BIB, out_dir / "references.bib")
-    print(f"Generated anonymized EC ({args.ec_style}) and summary submission sources in {out_dir}")
+    if VISUAL_STY.is_file():
+        shutil.copy2(VISUAL_STY, out_dir / "ai4math_visual.sty")
+    figure_pdfs = discover_figure_pdfs(FIGURES_DIR)
+    for rel, raw in sorted(figure_pdfs.items()):
+        violations = audit_figure_pdf_bytes(raw, rel)
+        if violations:
+            raise ValueError("Figure PDF audit failed:\n  " + "\n  ".join(violations))
+        dest = out_dir / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+    print(
+        f"Generated anonymized EC ({args.ec_style}) and summary submission sources in {out_dir} "
+        f"({len(figure_pdfs)} external vector figures copied and audited)"
+    )
     return 0
 
 

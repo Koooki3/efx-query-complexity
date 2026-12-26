@@ -1,35 +1,35 @@
-% Standalone two-page anonymous technical summary (content draft).
+% Standalone two-page anonymous technical summary (revised standalone summary).
 % Adapt formatting to target conference summary guidelines before formal submission.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,booktabs}
+\usepackage[margin=0.80in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,microtype}
+\usepackage{ai4math_visual}
 \newcommand{\EFone}{\mathrm{EF1}}
 \newcommand{\EFX}{\mathrm{EFX}_0}
 \newcommand{\MMS}{\mathrm{MMS}}
 \newcommand{\lgp}{\operatorname{lg}_{+}}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3pt}
+\setlength{\parskip}{1.2pt}
 \begin{document}
 {\small Two-page technical summary \hfill 1 / 2}
 \section*{Three witnesses suffice for the MMS guarantee of EFX}
 {\large Query complexity under identical additive valuations}
 
 \paragraph{Question and main takeaway.}
-Under nonnegative additive valuations, every exact $\EFX$ allocation guarantees each agent $\frac{10}{17}\text{-}\MMS$, and this constant is tight (Qin, 2026), yet computing $\EFX$ already requires $\Omega(m)$ queries for two identical agents (Oh et al., 2021).
+Every exact $\EFX$ allocation under nonnegative additive valuations guarantees each agent $\frac{10}{17}\text{-}\MMS$, and this ratio is tight (Qin, 2026), yet computing $\EFX$ requires $\Omega(m)$ queries even for two identical agents (Oh et al., 2021).
 Standard $\EFone$ takes $O(\log m)$ comparisons but can be fragile: with bundles $(9, 1, 1)$ and $(2)$, only removing $9$ eliminates envy.
-To interpolate between $\EFone$ and $\EFX$, Yamagata and Sumita (2026) introduced \emph{certified $k$-witness $\EFone$}: each bundle $B$ is ordered so removing any of its last $\min(k, |B|)$ goods eliminates envy toward $B$.
-They proved $\frac{4}{7}\text{-}\MMS$ for $k = 3$ (with a $\frac{10}{17}$ upper-bound family) and asked (Section~7.1) whether $o(m)$ comparisons suffice for certified $2$-witness $\EFone$ at constant $n$.
+Yamagata and Sumita (2026) interpolated between $\EFone$ and $\EFX$ via \emph{certified $k$-witness $\EFone$}, where removing any of a bundle's last $\min(k, |B|)$ goods removes envy.
+They proved $\frac{4}{7}\text{-}\MMS$ for $k = 3$ (with a $\frac{10}{17}$ upper-bound family in Example~7.2) and asked (Section~7.1) whether $o(m)$ comparisons suffice for certified $2$-witness $\EFone$ at constant $n$.
 
 We resolve both questions.
-First, under \emph{general (possibly heterogeneous)} nonnegative additive valuations, every $3$-witness $\EFone$ allocation guarantees $\frac{10}{17}\text{-}\MMS$ to every agent---matching the exact uniform $\MMS$ guarantee of $\EFX$ with only three witnesses.
-Second, under identical nonnegative additive valuations with unknown item order, certified $k$-witness $\EFone$ takes $O(k n^2 \log n\,(1 + \lgp m))$ comparisons even when ties may be resolved differently on repeated queries, while all matching lower bounds already hold under stateless standard $\le$ ties.
-For constant $n$ and identical valuations, $k = 2$ solves Yamagata and Sumita's open question in $\Theta(\log m)$ queries, and $k = 3$ simultaneously achieves certified $3$-witness $\EFone$ and $\frac{10}{17}\text{-}\MMS$ in $O(n^2 \log n\,(1 + \lgp m))$ comparisons.
-
-A divider can run the algorithm on $n$ copies of her own valuation. Every resulting part meets her welfare target, but other agents may want the same part. A separate assignment argument is needed for heterogeneous agents. Only exact ties may vary. Even arbitrarily small strict differences must be reported correctly.
+First, every $3$-witness $\EFone$ allocation guarantees $\frac{10}{17}\text{-}\MMS$ to every agent under \emph{general (possibly heterogeneous)} nonnegative additive valuations, matching the exact uniform $\MMS$ guarantee of $\EFX$ with only three witnesses.
+Second, our Lock-and-Evict algorithm computes certified $k$-witness $\EFone$ under identical nonnegative additive valuations in $O(k n^2 \log n\,(1 + \lgp m))$ comparisons even against history-dependent ties, while all matching lower bounds hold under stateless $\le$ ties.
+Setting $k = 2$ solves Yamagata and Sumita's open question for constant $n$ and identical valuations in $\Theta(\log m)$ queries.
+Setting $k = 3$ delivers certified $3$-witness $\EFone$ and $\frac{10}{17}\text{-}\MMS$ simultaneously in $O(n^2 \log n\,(1 + \lgp m))$ comparisons.
 
 \paragraph{Welfare and complexity landscape.}
-Across every closed regime ($m \ge n + 1$; $m \le n$ needs $0$ queries), placing witnesses at bundle tails (\emph{certified}) and withstanding history-dependent ties both incur zero asymptotic query overhead:
+Certifying witness positions and withstanding history-dependent ties both incur zero asymptotic query overhead across every closed regime ($m \ge n + 1$; $m \le n$ needs $0$ queries):
 
 \begin{center}
 \footnotesize
@@ -38,52 +38,61 @@ Across every closed regime ($m \ge n + 1$; $m \le n$ needs $0$ queries), placing
 \toprule
 Regime ($m>n$, $t=\min(nk,m)$) & Guarantee or query bound & Key implication \\
 \midrule
-General heterogeneous additive, $k = 3$ & $\frac{10}{17}\text{-}\MMS_i$ for all $i$ (tight) & Matches exact $\EFX$/$\mathrm{PMMS}$ bound \\
-Fixed $n \ge 2$, constant $k \ge 2$ & $\Theta(\log m)$ & Yamagata--Sumita \S7.1 (identical) \\
-Fixed $n \ge 2$, $1 \le k \le m^{1-\varepsilon}$ (fixed $\varepsilon \in (0,1)$) & $\Theta_{n,\varepsilon}(k \log m)$ & Certified and existential match \\
-Sparse $m=n+r$, $1\le r<n$, $3\le k\le m$ & $\Theta(n+r\log n)$ & Linear for $r=1$, sorting for $r=\Theta(n)$ \\
-Dense $m \ge 2n$, $3 \le k \le m$ & $\ge \frac{1}{9}\,t \log_2(nm/t)$ queries & Explicit constant $1/9$ (LB only) \\
-$n = \lfloor m^\alpha \rfloor$ (fixed $\alpha \in (0,1)$), $k \ge \lceil m / n \rceil$ & $\Theta_\alpha(m \log m)$ & Matches full sorting \\
-Fixed $n \ge 2$, $k = \Theta(m)$ (incl.\ $k = m$) & $\Omega_n(m)$ to $O(m \log m)$ & Open gap (coverage barrier) \\
+\airowhl General heterogeneous additive, $k = 3$ & \aibest{$\frac{10}{17}\text{-}\MMS_i$ for all $i$ (tight)} & Matches exact $\EFX$/$\mathrm{PMMS}$ bound \\
+Fixed $n \ge 2$, constant $k \ge 2$ & \aibest{$\Theta(\log m)$} & Yamagata--Sumita \S7.1 (identical) \\
+\airowhl Fixed $n \ge 2$, $1 \le k \le m^{1-\varepsilon}$ (fixed $\varepsilon \in (0,1)$) & \aibest{$\Theta_{n,\varepsilon}(k \log m)$} & Certified and existential match \\
+\airowhl Sparse $m=n+r$, $1\le r<n$, $3\le k\le m$ & \aibest{$\Theta(n+r\log n)$} & Linear for $r=1$, sorting for $r=\Theta(n)$ \\
+Dense $m \ge 2n$, $3 \le k \le m$ & \aibest{$\ge \frac{1}{9}\,t \log_2(nm/t)$} queries & Explicit constant $1/9$ (LB only) \\
+\airowhl $n = \lfloor m^\alpha \rfloor$ (fixed $\alpha \in (0,1)$), $k \ge \lceil m / n \rceil$ & \aibest{$\Theta_\alpha(m \log m)$} & Matches full sorting \\
+\aimuted{Fixed $n \ge 2$, $k = \Theta(m)$ (incl.\ $k = m$)} & \aimuted{$\Omega_n(m)$ to $O(m \log m)$} & \aimuted{Open gap (coverage barrier)} \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-We also pin down the exact $\EFX$ witness threshold $k_* = m - n + 1$ ($m > n$), show that $q>0$ queries require a symmetric difference of size at least $(m-n)/q$ on the zero path ($\sum |X_\ell \triangle Y_\ell| \ge m - n$), and show that revealing strict positive rankings shrinks the minimum universal $\EFX$ menu for $m>n$ from $S(m, n)$ to $\sum_{s=1}^n S(m - n, s)$ (uniquely canonical LPT; $\Theta((m - n)\log\min(n, m - n))$ queries for $m \ge n + 2$, exact $m - 3$ for $n = 2$).
+We also pin down the exact $\EFX$ witness threshold $k_* = m - n + 1$ ($m > n$) and prove that $q > 0$ queries require a symmetric difference of size at least $(m - n)/q$ on the zero path ($\sum |X_\ell \triangle Y_\ell| \ge m - n$).
+Revealing strict positive item rankings shrinks the minimum universal $\EFX$ menu for $m > n$ from $S(m, n)$ to $\sum_{s=1}^n S(m - n, s)$ (uniquely canonical LPT), requiring $\Theta((m - n)\log\min(n, m - n))$ queries for $m \ge n + 2$ and exact $m - 3$ for $n = 2$.
 
 \newpage
 {\small Two-page technical summary \hfill 2 / 2}
 \section*{Core ideas, verification, and scope}
 
-\paragraph{1.\ Tight $\frac{10}{17}\text{-}\MMS$ via three-witness discounting.}
-Fix agent $i$ with valuation $v$ and $c = v(A_i)$.
-If $c = 0$, positive goods lie in at most $n - 1$ foreign singletons, so some benchmark part is zero.
-For $c > 0$, remove foreign singletons until every good satisfies $v(g) \le c$.
-Unlike $\EFX$/$\mathrm{PMMS}$ (where Qin's three-piece weight, adapted from Chen et al. (2013), leverages $v(g) \ge d$ on each positive good), $3$-witness $\EFone$ allows tiny non-witness items and only $2d \le c$.
-For $c=1$, a unit cap on $(1,1)$ and $(1/2,1/2,1/2)$ and a unit floor on $(1,7/10)$ and $(1,1/2,1/5)$ force $w(1/2)\le1/3$ where concavity would require $w(1/2)\ge11/30$. We use the non-concave four-piece weight $W_{36}(c, x) \in \{30x, 20x + 2c, 30x - 3c, 18c\}$ (knots at $x/c \in \{1/5, 1/2, 7/10\}$).
-On any foreign bundle $B$ with $|B| \ge 3$ and $d := v(B) - c > c/5$, summing $W_{36}(c, x) + 10 d \le 30 x + 2 c$ over three witnesses gives $W_{36}(B) \le 36 c$.
-With $W_{36}(A_i) \le 30c$, total weight is strictly below $36nc$, whereas any benchmark part with $10 v(P) \ge 17c$ weighs at least $36c$, a contradiction.
+\paragraph{1.\ Tight $\frac{10}{17}\text{-}\MMS$ via non-concave three-witness discounting.}
+Fix a focal agent $i$ with valuation $v := v_i$ and benchmark $c := v_i(A_i)$.
+If $c = 0$, positive goods sit in at most $n - 1$ foreign singletons, so some benchmark part is zero; if $c > 0$, we remove foreign singletons until every good satisfies $v(g) \le c$.
+Consider any foreign bundle $B$ with $|B| \ge 3$ that agent $i$ envies beyond $c$, and define its excess $d := v(B) - c > 0$.
+Under $3$-witness $\EFone$, non-witness goods may be arbitrarily small while only three witnesses satisfy $v(g) \ge d$, yielding $2d \le c$ instead of the $\EFX$ bound $3d \le c$ used by Qin (2026)'s three-piece weight (from Chen et al., 2013).
+
+Normalizing $c = 1$, four test bundles rule out concave weights: capping $(1, 1)$ and $(1/2, 1/2, 1/2)$ at $1$ forces $w(1/2) \le 1/3$, whereas flooring $(1, 7/10)$ and $(1, 1/2, 1/5)$ at $1$ forces $w(1/2) \ge 11/30$ under concavity.
+We therefore construct the continuous non-concave four-piece weight $W_{36}(c, x) \in \{30x, 20x + 2c, 30x - 3c, 18c\}$ with knots at $x/c \in \{1/5, 1/2, 7/10\}$.
+Whenever $d > c/5$, summing $W_{36}(c, x) + 10 d \le 30 x + 2 c$ over the three witnesses bounds $W_{36}(B) \le 36 c$.
+Since $W_{36}(A_i) \le 30 c$, total weight lies strictly below $36 n c$, whereas every benchmark part with $10 v(P) \ge 17 c$ weighs at least $36 c$, a contradiction.
 
 \paragraph{2.\ Contracting-bracket Lock-and-Evict.}
-Active bundles split into movable prefixes and locked suffixes in $[\mathrm{lo}, \mathrm{hi}]$ with every locked good worth $\ge \mathrm{hi} - \mathrm{lo}$.
-Top-down tail halving weakly raises $\mathrm{lo}$ without exceeding $\mathrm{hi}$ and certifies a maximum bundle's trailing free good for locking; maximum bundles reaching $k$ locks or zero free goods are evicted.
+Active bundles split into movable prefixes and locked suffixes inside $[\mathrm{lo}, \mathrm{hi}]$ with every locked good worth at least $\mathrm{hi} - \mathrm{lo}$.
+Each tail-halving pass weakly raises $\mathrm{lo}$ without exceeding $\mathrm{hi}$ and certifies a maximum bundle's trailing free good for locking; maximum bundles reaching $k$ locks or zero free goods are evicted.
 Because $[\mathrm{lo}, \mathrm{hi}]$ only contracts, locked witnesses never expire.
-A sorted active list takes $O(k n^2 \log n\,(1 + \lgp m))$ queries; for $n = 2$, bracket crossing takes at most $(2k - 1)\lgp(m) + 4k - 3$ queries ($+1$ for heterogeneous cut-and-choose).
+Maintaining active bundles in sorted order takes $O(k n^2 \log n\,(1 + \lgp m))$ queries; bracket crossing for $n = 2$ takes at most $(2k - 1)\lgp(m) + 4k - 3$ queries ($+1$ for heterogeneous cut-and-choose).
 
 \paragraph{3.\ Existential collapse, $1/9$ joint bound, and sparse closure.}
 All lower bounds hold under stateless $\le$ ties.
-On binary inputs with $nr - 1$ ones ($1 \le r < k, m > nr$), heavy bundles have size $r$ and contain only ones, uniquely fixing the light bundle and dropping the factor $n$ ($m^{(n-1)r} \le (nr-1)^{(n-1)r} 2^d$).
-This yields $\Omega_{n,\varepsilon}(k \log m)$ for fixed $n$, and with layered base-$3$ permutations ($(n!)^{a-1} \le 2^d$) gives $(nm)^t \le t^t \cdot 2^{9d}$ for $m \ge 2n, k \ge 3$.
-For sparse $m = n + r$ ($1 \le r < n$), an all-ones perturbation ($d \ge m - 1$, $k \ge 2$; extending Oh et al., 2021, Thm.~3.5) and sparse ternary injections ($(n)_r \le 2^d$, $k \ge 3$) match median-of-medians plus localized LPT at $\Theta(n + r \log n)$.
+On binary inputs with $nr - 1$ ones ($1 \le r < k, m > nr$), every heavy bundle has size $r$ and holds only ones, uniquely fixing the light bundle and dropping the factor $n$ ($m^{(n-1)r} \le (nr-1)^{(n-1)r} 2^d$).
+Pairing this capacity bound with a ternary comparison tree forcing unique permutations ($(n!)^{a-1} \le 2^d$) yields $\Omega_{n,\varepsilon}(k \log m)$ for fixed $n$ and $(nm)^t \le t^t \cdot 2^{9d}$ for $m \ge 2n, k \ge 3$.
+In the sparse regime $m = n + r$ ($1 \le r < n$), an all-ones perturbation bound ($d \ge m - 1, k \ge 2$; extending Oh et al., 2021, Thm.~3.5) and sparse ternary injections ($(n)_r \le 2^d, k \ge 3$) match comparison-based selection plus localized LPT at $\Theta(n + r \log n)$.
 
-\paragraph{Scope and verification.}
-Lean checks 48 declarations in 12 modules, including the non-strict welfare inequality, unsorted algorithms and non-asymptotic query bounds. The concavity obstruction, strictness, real transfer, the general pre-sorted upper bound, coverage barrier and asymptotics use paper proofs.
-Limitations: multi-agent algorithms (beyond $n = 2$ cut-and-choose) assume identical additive valuations, deterministic queries, and unrestricted subset sizes (necessary for $o(m)$ queries).
-Open problems: fixed-$n$ $\EFX$, dense $nk \ll m$, sparse $k = 2$, and $o(m)$-comparison $2$- or $3$-witness $\EFone$ for $n \ge 3$ heterogeneous agents ($k = 3$ would give sublinear-query $\frac{10}{17}\text{-}\MMS$).
+\paragraph{Scope, model remarks, and verification.}
+We audit 48 non-asymptotic Lean~4 declarations (12 modules over $\mathbb{Z}$ and $\mathbb{Q}$) covering the partition bound, unsorted algorithms, and finite query bounds; paper proofs cover the Gaussian-elimination $\mathbb{Q}_{\ge 0}^m \to \mathbb{R}_{\ge 0}^m$ real transfer, concavity obstruction, strictness, pre-sorted upper bound, coverage barrier, and asymptotics.
+Limitations: two scope boundaries apply to our model.
+First, running the identical-valuation algorithm on $n$ copies of one agent's valuation partitions her own items cleanly, yet assigning parts to $n \ge 3$ heterogeneous agents needs a separate argument.
+Second, exact ties may vary with history, whereas arbitrarily small strict differences must be answered faithfully without noise.
+Key open problems are fixed-$n$ $\EFX$, dense $nk \ll m$, sparse $k = 2$, and $o(m)$-comparison $2$- or $3$-witness $\EFone$ for $n \ge 3$ heterogeneous agents.
 
-{\small\raggedright Bu, Li, Liu, Song, and Tao, \emph{Logarithmic Comparison-Based Query Complexity for Fair Division of Indivisible Goods}, WINE 2024.\\
-Oh, Procaccia, and Suksompong, \emph{Fairly Allocating Many Goods with Few Queries}, SIAM J. Discrete Math. 35 (2021).\\
-Chen, Epstein, Kleiman, and van Stee, \emph{Maximizing the Minimum Load: The Cost of Selfishness}, TCS 482 (2013).\\
-Qin, \emph{Tight Maximin Share Guarantees of EFX and PMMS}, arXiv:2608.30267 (2026).\\
-Yamagata and Sumita, \emph{Witness-Certified Fair Division with Comparison Queries}, arXiv:2608.16109 (2026).\par}
+\vspace{-1.3em}
+\renewcommand{\refname}{\small\textbf{References}}
+\begin{thebibliography}{5}\scriptsize\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{B24} Bu, Li, Liu, Song, and Tao. \emph{Logarithmic Comparison-Based Query Complexity for Fair Division of Indivisible Goods}. WINE 2024.
+\bibitem{O21} Oh, Procaccia, and Suksompong. \emph{Fairly Allocating Many Goods with Few Queries}. SIAM J.\ Discrete Math.\ 35 (2021).
+\bibitem{C13} Chen, Epstein, Kleiman, and van Stee. \emph{Maximizing the Minimum Load: The Cost of Selfishness}. TCS 482 (2013).
+\bibitem{Q26} Qin. \emph{Tight Maximin Share Guarantees of EFX and PMMS}. arXiv:2608.30267 (2026).
+\bibitem{Y26} Yamagata and Sumita. \emph{Witness-Certified Fair Division with Comparison Queries}. arXiv:2608.16109 (2026).
+\end{thebibliography}
 \end{document}
